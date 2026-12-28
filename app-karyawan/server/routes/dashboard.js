@@ -1,6 +1,7 @@
 /* eslint-disable import/extensions, no-underscore-dangle -- server modules use explicit .js and Prisma's _count */
 import { Router } from 'express';
 
+import { isMfaGraceActive, isMfaRole } from '../lib/mfa.js';
 import prisma from '../lib/prisma.js';
 import {
 	buildRelationSiteWhere,
@@ -70,6 +71,22 @@ router.get(
 	'/',
 	withAsync(async (req, res) => {
 		const today = new Date();
+		const mfaAdmin = await prisma.masterAdmin.findUnique({
+			where: { id: req.admin.id },
+			select: { role: true, mfaEnabled: true, mfaGraceStartedAt: true },
+		});
+		if (
+			mfaAdmin &&
+			isMfaRole(mfaAdmin.role) &&
+			!mfaAdmin.mfaEnabled &&
+			!isMfaGraceActive(mfaAdmin, today)
+		) {
+			return res.status(403).json({
+				message: 'Masa tenggang MFA sudah berakhir. Aktifkan MFA terlebih dahulu.',
+				code: 'MFA_GRACE_EXPIRED',
+			});
+		}
+
 		const todayStart = startOfDay(today);
 		const soonThreshold = new Date(todayStart);
 		soonThreshold.setDate(soonThreshold.getDate() + LICENSE_SOON_DAYS);

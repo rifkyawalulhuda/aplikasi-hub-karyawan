@@ -9,6 +9,7 @@ import Card from '@mui/material/Card';
 import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import Alert from '@mui/material/Alert';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
@@ -22,8 +23,10 @@ import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
 import { useAuth } from '@/contexts/authContext';
-import apiRequest from '@/services/api';
+import { loginAdmin } from '@/services/mfaApi';
 import logo from '@/assets/images/logo/png/Sankyu_logo_redicon_whitetext.png';
+import MfaChallengeForm from './components/mfaChallengeForm';
+import MfaSetupWizard from './components/mfaSetupWizard';
 
 const ACCENT_BLUE = 'rgb(58, 147, 242)';
 const ACCENT_BLUE_DARK = 'rgb(26, 76, 130)';
@@ -82,41 +85,96 @@ function LoginPage() {
 	const [password, setPassword] = useState('');
 	const [showPassword, setShowPassword] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const [step, setStep] = useState('credentials');
+	const [mfaChallenge, setMfaChallenge] = useState(null);
+	const [mfaSetup, setMfaSetup] = useState(null);
+	const [authError, setAuthError] = useState('');
 	const colors = getLoginPageColors(theme);
 
 	const redirectTo = location.state?.from?.pathname || '/';
 
+	const completeLogin = (response, message) => {
+		if (!response?.accessToken) {
+			throw new Error('Login berhasil, tetapi token admin belum diterima. Restart backend lalu coba login lagi.');
+		}
+
+		login({
+			...response.user,
+			accessToken: response.accessToken,
+			expiresAt: response.expiresAt,
+			tokenType: response.tokenType,
+			...(response.mfaGraceEndsAt !== undefined ? { mfaGraceEndsAt: response.mfaGraceEndsAt } : {}),
+		});
+		enqueueSnackbar(message || `Selamat datang, ${response.user.name}.`, { variant: 'success' });
+		navigate(redirectTo, { replace: true });
+	};
+
+	const resetToCredentials = (message = '') => {
+		setStep('credentials');
+		setMfaChallenge(null);
+		setMfaSetup(null);
+		setAuthError(typeof message === 'string' ? message : '');
+	};
+
 	const handleSubmit = async (event) => {
 		event.preventDefault();
 		setSubmitting(true);
+		setAuthError('');
 
 		try {
-			const response = await apiRequest('/auth/login', {
-				method: 'POST',
-				body: JSON.stringify({
-					nik,
-					password,
-				}),
-			});
+			const response = await loginAdmin({ nik, password });
 
-			if (!response.accessToken) {
-				throw new Error(
-					'Login berhasil, tetapi token admin belum diterima. Restart backend lalu coba login lagi.',
-				);
+			if (response.mfaRequired) {
+				setMfaChallenge(response);
+				setStep('mfa');
+				return;
 			}
 
-			login({
-				...response.user,
-				accessToken: response.accessToken,
-				expiresAt: response.expiresAt,
-				tokenType: response.tokenType,
-			});
-			enqueueSnackbar(`Selamat datang, ${response.user.name}.`, { variant: 'success' });
-			navigate(redirectTo, { replace: true });
+			if (response.mfaSetupRequired) {
+				setMfaSetup(response);
+				setStep('setup');
+				return;
+			}
+
+			completeLogin(response);
 		} catch (error) {
+			setAuthError(error.message);
 			enqueueSnackbar(error.message, { variant: 'error' });
 		} finally {
 			setSubmitting(false);
+		}
+	};
+
+	const handleMfaSetupRequired = (response) => {
+		setMfaSetup({ ...response, emailVerified: true });
+		setMfaChallenge(null);
+		setStep('setup');
+	};
+
+	const handleMfaVerified = (response) => {
+		try {
+			completeLogin(response);
+		} catch (error) {
+			enqueueSnackbar(error.message, { variant: 'error' });
+			resetToCredentials(error.message);
+		}
+	};
+
+	const handleSetupComplete = (response) => {
+		try {
+			completeLogin(response, 'MFA berhasil diaktifkan. Selamat datang.');
+		} catch (error) {
+			enqueueSnackbar(error.message, { variant: 'error' });
+			resetToCredentials(error.message);
+		}
+	};
+
+	const handleSetupSkip = (response) => {
+		try {
+			completeLogin(response, 'Pendaftaran MFA dilewati. Anda dapat mengaktifkannya melalui menu Keamanan Akun.');
+		} catch (error) {
+			enqueueSnackbar(error.message, { variant: 'error' });
+			resetToCredentials(error.message);
 		}
 	};
 
@@ -263,115 +321,137 @@ function LoginPage() {
 
 						<Divider sx={{ borderColor: colors.divider }} />
 
-						<Box component="form" onSubmit={handleSubmit}>
-							<Stack spacing={2.25}>
-								<TextField
-									label="NIK"
-									name="nik"
-									value={nik}
-									onChange={(event) => setNik(event.target.value)}
-									autoFocus
-									fullWidth
-									required
-									autoComplete="username"
-									InputProps={{
-										startAdornment: (
-											<InputAdornment position="start">
-												<BadgeOutlinedIcon fontSize="small" />
-											</InputAdornment>
-										),
-									}}
-									sx={{
-										'& .MuiOutlinedInput-root': {
-											backgroundColor: colors.fieldBg,
-											'& fieldset': {
-												borderColor: colors.fieldBorder,
-											},
-											'&:hover fieldset': {
-												borderColor: colors.fieldBorderHover,
-											},
-											'&.Mui-focused fieldset': {
-												borderColor: colors.fieldBorderFocus,
-											},
-										},
-									}}
-								/>
-								<TextField
-									label="Password"
-									name="password"
-									type={showPassword ? 'text' : 'password'}
-									value={password}
-									onChange={(event) => setPassword(event.target.value)}
-									fullWidth
-									required
-									autoComplete="current-password"
-									InputProps={{
-										startAdornment: (
-											<InputAdornment position="start">
-												<LockOpenOutlinedIcon fontSize="small" />
-											</InputAdornment>
-										),
-									}}
-									sx={{
-										'& .MuiOutlinedInput-root': {
-											backgroundColor: colors.fieldBg,
-											'& fieldset': {
-												borderColor: colors.fieldBorder,
-											},
-											'&:hover fieldset': {
-												borderColor: colors.fieldBorderHover,
-											},
-											'&.Mui-focused fieldset': {
-												borderColor: colors.fieldBorderFocus,
-											},
-										},
-									}}
-								/>
-								<FormControlLabel
-									control={
-										<Checkbox
-											checked={showPassword}
-											onChange={(event) => setShowPassword(event.target.checked)}
-											size="small"
+						{step === 'credentials' ? (
+							<Stack spacing={2}>
+								{authError ? <Alert severity="error">{authError}</Alert> : null}
+								<Box component="form" onSubmit={handleSubmit}>
+									<Stack spacing={2.25}>
+										<TextField
+											label="NIK"
+											name="nik"
+											value={nik}
+											onChange={(event) => setNik(event.target.value)}
+											autoFocus
+											fullWidth
+											required
+											autoComplete="username"
+											InputProps={{
+												startAdornment: (
+													<InputAdornment position="start">
+														<BadgeOutlinedIcon fontSize="small" />
+													</InputAdornment>
+												),
+											}}
+											sx={{
+												'& .MuiOutlinedInput-root': {
+													backgroundColor: colors.fieldBg,
+													'& fieldset': {
+														borderColor: colors.fieldBorder,
+													},
+													'&:hover fieldset': {
+														borderColor: colors.fieldBorderHover,
+													},
+													'&.Mui-focused fieldset': {
+														borderColor: colors.fieldBorderFocus,
+													},
+												},
+											}}
 										/>
-									}
-									label="Tampilkan password"
-									sx={{
-										alignSelf: 'flex-start',
-										ml: 0,
-										color: 'text.secondary',
-										'& .MuiFormControlLabel-label': {
-											fontSize: '0.95rem',
-										},
-									}}
-								/>
-								<Button
-									type="submit"
-									variant="contained"
-									size="large"
-									disabled={submitting}
-									endIcon={
-										submitting ? (
-											<CircularProgress color="inherit" size={20} />
-										) : (
-											<LoginOutlinedIcon />
-										)
-									}
-									sx={{
-										mt: 1,
-										minHeight: 54,
-										borderRadius: 3,
-										boxShadow: colors.buttonShadow,
-										background: colors.buttonBackground,
-										'&:hover': {
-											background: colors.buttonHoverBackground,
-										},
-									}}
-								>
-									{submitting ? 'Memproses...' : 'Masuk'}
-								</Button>
+										<TextField
+											label="Password"
+											name="password"
+											type={showPassword ? 'text' : 'password'}
+											value={password}
+											onChange={(event) => setPassword(event.target.value)}
+											fullWidth
+											required
+											autoComplete="current-password"
+											InputProps={{
+												startAdornment: (
+													<InputAdornment position="start">
+														<LockOpenOutlinedIcon fontSize="small" />
+													</InputAdornment>
+												),
+											}}
+											sx={{
+												'& .MuiOutlinedInput-root': {
+													backgroundColor: colors.fieldBg,
+													'& fieldset': {
+														borderColor: colors.fieldBorder,
+													},
+													'&:hover fieldset': {
+														borderColor: colors.fieldBorderHover,
+													},
+													'&.Mui-focused fieldset': {
+														borderColor: colors.fieldBorderFocus,
+													},
+												},
+											}}
+										/>
+										<FormControlLabel
+											control={
+												<Checkbox
+													checked={showPassword}
+													onChange={(event) => setShowPassword(event.target.checked)}
+													size="small"
+												/>
+											}
+											label="Tampilkan password"
+											sx={{
+												alignSelf: 'flex-start',
+												ml: 0,
+												color: 'text.secondary',
+												'& .MuiFormControlLabel-label': {
+													fontSize: '0.95rem',
+												},
+											}}
+										/>
+										<Button
+											type="submit"
+											variant="contained"
+											size="large"
+											disabled={submitting}
+											endIcon={
+												submitting ? (
+													<CircularProgress color="inherit" size={20} />
+												) : (
+													<LoginOutlinedIcon />
+												)
+											}
+											sx={{
+												mt: 1,
+												minHeight: 54,
+												borderRadius: 3,
+												boxShadow: colors.buttonShadow,
+												background: colors.buttonBackground,
+												'&:hover': {
+													background: colors.buttonHoverBackground,
+												},
+											}}
+										>
+											{submitting ? 'Memproses...' : 'Masuk'}
+										</Button>
+									</Stack>
+								</Box>
 							</Stack>
-						</Box>
+						) : null}
+						{step === 'mfa' && mfaChallenge ? (
+							<MfaChallengeForm
+								challenge={mfaChallenge}
+								onVerified={handleMfaVerified}
+								onSetupRequired={handleMfaSetupRequired}
+								onBack={(message) => resetToCredentials(message)}
+							/>
+						) : null}
+						{step === 'setup' && mfaSetup ? (
+							<MfaSetupWizard
+								key={mfaSetup.setupToken}
+								setup={mfaSetup}
+								onComplete={handleSetupComplete}
+								onSkipComplete={handleSetupSkip}
+								onBack={(message) => resetToCredentials(message)}
+							/>
+						) : null}
 					</Stack>
 				</Box>
 			</Box>

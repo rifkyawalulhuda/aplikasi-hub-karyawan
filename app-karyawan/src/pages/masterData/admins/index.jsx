@@ -17,10 +17,13 @@ import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import CardHeader from '@/components/cardHeader';
 import DeleteConfirmDialog from '@/components/masterData/deleteConfirmDialog';
 import PageHeader from '@/components/pageHeader';
+import { useAuth } from '@/contexts/authContext';
 import apiRequest from '@/services/api';
+import { resetAdminMfa } from '@/services/mfaApi';
 
 import AdminFormDialog from './adminFormDialog';
 import AdminTable from './adminTable';
+import ResetAdminMfaDialog from './resetAdminMfaDialog';
 
 async function fetchAdmins() {
 	return apiRequest('/master/admins');
@@ -36,7 +39,10 @@ async function fetchSiteOptions() {
 
 function AdminsPage() {
 	const { enqueueSnackbar } = useSnackbar();
+	const { user } = useAuth();
 	const [rows, setRows] = useState([]);
+	const [resetDialogOpen, setResetDialogOpen] = useState(false);
+	const [resetTarget, setResetTarget] = useState(null);
 	const [employeeOptions, setEmployeeOptions] = useState([]);
 	const [siteOptions, setSiteOptions] = useState([]);
 	const [loading, setLoading] = useState(true);
@@ -94,6 +100,31 @@ function AdminsPage() {
 		setSelectedItem(null);
 	};
 
+	const closeResetDialog = () => {
+		setResetDialogOpen(false);
+		setResetTarget(null);
+	};
+
+	const handleResetMfa = async ({ method, verificationCode }) => {
+		if (!resetTarget) return;
+		const response = await resetAdminMfa({
+			id: resetTarget.id,
+			method,
+			verificationCode,
+		});
+		if (response?.admin) {
+			setRows((currentRows) =>
+				currentRows.map((item) => (item.id === response.admin.id ? response.admin : item)),
+			);
+		}
+		closeResetDialog();
+		enqueueSnackbar(response?.message || 'MFA berhasil direset. Admin wajib mendaftar ulang MFA.', {
+			variant: 'success',
+		});
+	};
+
+	const canResetMfa = user?.role === 'super_admin';
+
 	const handleSubmit = async (values) => {
 		setSubmitting(true);
 
@@ -104,6 +135,10 @@ function AdminsPage() {
 				role: values.role,
 				siteId: values.siteId ? Number(values.siteId) : null,
 			};
+			if (values.mfaVerificationCode) {
+				payload.mfaMethod = values.mfaMethod;
+				payload.mfaVerificationCode = values.mfaVerificationCode;
+			}
 			let savedItem;
 
 			if (selectedItem) {
@@ -203,6 +238,8 @@ function AdminsPage() {
 				) : (
 					<AdminTable
 						rows={filteredRows}
+						canResetMfa={canResetMfa}
+						currentAdminId={user?.id}
 						onEdit={(item) => {
 							setSelectedItem(item);
 							setFormOpen(true);
@@ -210,6 +247,10 @@ function AdminsPage() {
 						onDelete={(item) => {
 							setSelectedItem(item);
 							setDeleteOpen(true);
+						}}
+						onResetMfa={(item) => {
+							setResetTarget(item);
+							setResetDialogOpen(true);
 						}}
 					/>
 				)}
@@ -230,6 +271,12 @@ function AdminsPage() {
 				itemName={selectedItem?.employeeName}
 				onClose={closeDeleteDialog}
 				onConfirm={handleDelete}
+			/>
+			<ResetAdminMfaDialog
+				open={resetDialogOpen}
+				admin={resetTarget}
+				onClose={closeResetDialog}
+				onSubmit={handleResetMfa}
 			/>
 		</>
 	);

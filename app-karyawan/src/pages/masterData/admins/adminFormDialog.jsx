@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -9,14 +10,19 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 
+import MfaCodeFields from '@/components/auth/mfaCodeFields';
 import FormInput from '@/components/formInput';
 
 const ROLE_OPTIONS = [
+	{ value: 'super_admin', label: 'super_admin' },
 	{ value: 'admin', label: 'admin' },
 	{ value: 'user', label: 'user' },
 ];
+
+const MFA_ROLES = new Set(['admin', 'super_admin']);
 
 function toDefaultValues(initialValue) {
 	return {
@@ -25,6 +31,8 @@ function toDefaultValues(initialValue) {
 		password: '',
 		role: initialValue?.role || 'user',
 		siteId: initialValue?.siteId || '',
+		mfaMethod: 'totp',
+		mfaVerificationCode: '',
 	};
 }
 
@@ -40,15 +48,42 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 	} = useForm({
 		defaultValues: toDefaultValues(initialValue),
 	});
+	const [mfaError, setMfaError] = useState('');
 
 	const selectedEmployeeId = watch('employeeId');
 	const selectedRole = watch('role');
+	const mfaMethod = watch('mfaMethod');
+	const mfaVerificationCode = watch('mfaVerificationCode');
 	const showSiteField = selectedRole === 'admin' || selectedRole === 'user';
 	const selectedEmployee = employeeOptions.find((item) => item.id === Number(selectedEmployeeId)) || null;
+	const requiresMfa =
+		isEditMode &&
+		(Boolean(dirtyFields.employeeId) || selectedRole !== (initialValue?.role || 'user')) &&
+		(MFA_ROLES.has(initialValue?.role) || MFA_ROLES.has(selectedRole));
 
 	useEffect(() => {
 		reset(toDefaultValues(initialValue));
+		setMfaError('');
 	}, [initialValue, open, reset]);
+
+	const handleValidSubmit = handleSubmit((values) => {
+		if (requiresMfa) {
+			const rawCode = String(values.mfaVerificationCode || '').trim();
+			const normalized = values.mfaMethod === 'backup_code' ? rawCode.toUpperCase() : rawCode.replace(/\s/g, '');
+			if (!normalized) {
+				setMfaError('Kode verifikasi MFA wajib diisi.');
+				return;
+			}
+			if (values.mfaMethod !== 'backup_code' && !/^\d{6}$/.test(normalized)) {
+				setMfaError('Kode autentikator harus 6 digit angka.');
+				return;
+			}
+			setMfaError('');
+			onSubmit({ ...values, mfaVerificationCode: normalized });
+			return;
+		}
+		onSubmit(values);
+	});
 
 	useEffect(() => {
 		setValue('employeeNo', selectedEmployee?.employeeNo || '');
@@ -64,7 +99,7 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 					component="form"
 					id="master-admin-form"
 					sx={{ pt: 1 }}
-					onSubmit={handleSubmit(onSubmit)}
+					onSubmit={handleValidSubmit}
 				>
 					<Grid item xs={12} md={6}>
 						<Controller
@@ -149,6 +184,31 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 									</MenuItem>
 								))}
 							</FormInput>
+						</Grid>
+					)}
+					{requiresMfa && (
+						<Grid item xs={12}>
+							<Stack spacing={1.5}>
+								<Alert severity="info">
+									Perubahan role atau data karyawan tertaut untuk akun admin/super admin memerlukan
+									verifikasi MFA milik Anda.
+								</Alert>
+								<MfaCodeFields
+									method={mfaMethod}
+									onMethodChange={(nextMethod) => {
+										setValue('mfaMethod', nextMethod, { shouldDirty: true });
+										setValue('mfaVerificationCode', '');
+										setMfaError('');
+									}}
+									code={mfaVerificationCode}
+									onCodeChange={(nextCode) => {
+										setValue('mfaVerificationCode', nextCode, { shouldDirty: true });
+										setMfaError('');
+									}}
+									errorMessage={mfaError}
+									disabled={loading}
+								/>
+							</Stack>
 						</Grid>
 					)}
 				</Grid>

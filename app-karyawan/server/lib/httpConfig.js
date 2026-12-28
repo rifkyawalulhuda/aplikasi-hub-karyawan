@@ -1,4 +1,4 @@
-const PRODUCTION_REQUIRED_ENV = ['DATABASE_URL', 'ADMIN_AUTH_SECRET', 'EMPLOYEE_AUTH_SECRET'];
+const PRODUCTION_REQUIRED_ENV = ['DATABASE_URL', 'ADMIN_AUTH_SECRET', 'EMPLOYEE_AUTH_SECRET', 'MFA_ENCRYPTION_KEY'];
 
 function resolveTrustProxy(rawValue, nodeEnv = process.env.NODE_ENV) {
 	const normalizedValue = rawValue === undefined || rawValue === null ? '' : String(rawValue).trim();
@@ -38,4 +38,4 @@ function findMissingProductionEnv(env = process.env) {
 	return PRODUCTION_REQUIRED_ENV.filter((key) => !env[key]);
 }
 
-export { findMissingProductionEnv, resolveTrustProxy };
+export { PRODUCTION_REQUIRED_ENV, findMissingProductionEnv, resolveTrustProxy };

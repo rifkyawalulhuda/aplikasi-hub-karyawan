@@ -18,7 +18,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import AlternateEmailOutlinedIcon from '@mui/icons-material/AlternateEmailOutlined';
 import PhoneAndroidOutlinedIcon from '@mui/icons-material/PhoneAndroidOutlined';
 
-function EditContactDialog({ open, loading, errorMessage, initialValues, onClose, onSubmit }) {
+function EditContactDialog({ open, loading, errorMessage, initialValues, emailDisabled = false, onClose, onSubmit }) {
 	const theme = useTheme();
 	const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
 	const {
@@ -64,7 +64,9 @@ function EditContactDialog({ open, loading, errorMessage, initialValues, onClose
 			<DialogContent sx={{ pt: '8px !important' }}>
 				<Stack spacing={2}>
 					<Typography variant="body2" color="text.secondary">
-						Perubahan kontak dan email akan diteruskan sebagai notifikasi ke Admin.
+						{emailDisabled
+							? 'Email akun admin dikelola oleh Super Admin. Anda hanya dapat mengubah kontak.'
+							: 'Perubahan kontak dan email akan diteruskan sebagai notifikasi ke Admin.'}
 					</Typography>
 					{errorMessage ? (
 						<Alert
@@ -132,8 +134,13 @@ function EditContactDialog({ open, loading, errorMessage, initialValues, onClose
 								label="Email"
 								fullWidth
 								autoComplete="email"
+								disabled={emailDisabled}
 								error={Boolean(errors.email)}
-								helperText={errors.email?.message || 'Kosongkan jika belum memiliki email aktif.'}
+								helperText={
+									emailDisabled
+										? 'Email akun admin/super admin hanya dapat diubah oleh Super Admin.'
+										: errors.email?.message || 'Kosongkan jika belum memiliki email aktif.'
+								}
 								InputProps={{
 									startAdornment: (
 										<InputAdornment position="start">

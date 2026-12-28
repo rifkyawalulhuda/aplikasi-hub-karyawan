@@ -147,7 +147,11 @@ function EmployeeProfilePage() {
 
 		try {
 			const response = await updateEmployeeContactInfo(values);
-			setProfile(response.profile);
+			setProfile((currentProfile) => ({
+				...response.profile,
+				emailManagedBySuperAdmin:
+					response.profile?.emailManagedBySuperAdmin ?? currentProfile?.emailManagedBySuperAdmin ?? false,
+			}));
 			enqueueSnackbar(response.message || 'Kontak dan email berhasil diperbarui.', {
 				variant: 'success',
 			});
@@ -361,6 +365,7 @@ function EmployeeProfilePage() {
 				open={editContactOpen}
 				loading={editContactLoading}
 				errorMessage={editContactError}
+				emailDisabled={Boolean(profile?.emailManagedBySuperAdmin)}
 				initialValues={{
 					phoneNumber: profile?.phoneNumber || '',
 					email: profile?.email || '',

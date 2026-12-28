@@ -57,6 +57,7 @@ function shouldAttachAdminAuth(path) {
 
 	return (
 		!normalizedPath.includes('/auth/login') &&
+		!normalizedPath.includes('/auth/mfa') &&
 		!normalizedPath.includes('/employee-auth') &&
 		!normalizedPath.includes('/employee-me')
 	);

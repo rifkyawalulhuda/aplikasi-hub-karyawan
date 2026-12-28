@@ -31,6 +31,7 @@ describe('findMissingProductionEnv', () => {
 			'DATABASE_URL',
 			'ADMIN_AUTH_SECRET',
 			'EMPLOYEE_AUTH_SECRET',
+			'MFA_ENCRYPTION_KEY',
 		]);
 	});
 
@@ -41,6 +42,7 @@ describe('findMissingProductionEnv', () => {
 				DATABASE_URL: 'postgresql://x',
 				ADMIN_AUTH_SECRET: 'a',
 				EMPLOYEE_AUTH_SECRET: 'b',
+				MFA_ENCRYPTION_KEY: 'c',
 			}),
 		).toEqual([]);
 	});

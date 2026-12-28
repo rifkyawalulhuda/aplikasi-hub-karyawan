@@ -1,6 +1,7 @@
 ﻿import 'dotenv/config';
 import compression from 'compression';
 import cors from 'cors';
+import crypto from 'crypto';
 import express from 'express';
 import helmet from 'helmet';
 import http from 'http';
@@ -13,7 +14,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 import prisma from './lib/prisma.js';
+import { assertMfaEncryptionKey, verifyMfaToken } from './lib/mfaCrypto.js';
+import { ipKey } from './lib/ipKey.js';
 import authRouter from './routes/auth.js';
+import authMfaRouter from './routes/authMfa.js';
+import accountSecurityRouter from './routes/accountSecurity.js';
+import { initMfaCleanupJob } from './jobs/mfaCleanupJob.js';
 import adminsRouter from './routes/admins.js';
 import employeeAuthRouter from './routes/employeeAuth.js';
 import employeeDocumentsRouter from './routes/employeeDocuments.js';
@@ -60,6 +66,13 @@ if (missingProductionEnv.length > 0) {
 		`[startup] Variabel environment wajib belum diisi: ${missingProductionEnv.join(', ')}. ` +
 			'Server tidak dijalankan agar tidak memakai nilai default yang tidak aman.',
 	);
+	process.exit(1);
+}
+
+try {
+	assertMfaEncryptionKey();
+} catch (error) {
+	console.error(`[startup] ${error?.message || 'MFA_ENCRYPTION_KEY tidak valid.'} Server tidak dijalankan.`);
 	process.exit(1);
 }
 
@@ -165,13 +178,103 @@ app.use(compression());
 // JSON body size limit (prevent large payload DoS)
 app.use(express.json({ limit: '1mb' }));
 
-// Rate limiting for auth endpoints (prevent brute-force)
+function rateLimitHandler(message) {
+	return (req, res, next, options) => {
+		const resetSeconds = Number(res.getHeader('RateLimit-Reset'));
+		const retryAfterSeconds =
+			Number.isFinite(resetSeconds) && resetSeconds > 0
+				? Math.ceil(resetSeconds)
+				: Math.ceil((options?.windowMs || 15 * 60 * 1000) / 1000);
+		res.setHeader('Retry-After', String(retryAfterSeconds));
+		return res.status(429).json({ message, retryAfterSeconds });
+	};
+}
+
+function hashRateLimitKey(prefix, value) {
+	return crypto.createHash('sha256').update(`${prefix}:${value}`).digest('hex');
+}
+
+function extractAdminIdFromMfaToken(req) {
+	const token = req.body?.challengeToken || req.body?.setupToken;
+	if (!token || typeof token !== 'string') return null;
+	try {
+		const encodedPayload = token.split('.')[1];
+		if (!encodedPayload) return null;
+		const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+		if (payload?.type === 'mfa-challenge') {
+			const verified = verifyMfaToken('mfa-challenge-token', token);
+			return verified?.sub ? String(verified.sub) : null;
+		}
+		if (payload?.type === 'mfa-setup') {
+			const verified = verifyMfaToken('mfa-setup-token', token);
+			return verified?.sub ? String(verified.sub) : null;
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
+// Rate limiting untuk endpoint auth
 const authRateLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
 	max: 20, // max 20 login attempts per IP per window
 	standardHeaders: true,
 	legacyHeaders: false,
-	message: { message: 'Terlalu banyak percobaan login. Coba lagi dalam 15 menit.' },
+	handler: rateLimitHandler('Terlalu banyak percobaan login. Coba lagi dalam 15 menit.'),
+});
+
+const loginIpRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 50,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => ipKey(req.ip),
+	handler: rateLimitHandler('Terlalu banyak percobaan login. Coba lagi dalam 15 menit.'),
+});
+
+const loginNikRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 10,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => {
+		const nik = String(req.body?.nik || '').trim().toLowerCase();
+		if (!nik) return ipKey(req.ip);
+		return hashRateLimitKey('login-nik', nik);
+	},
+	handler: rateLimitHandler('Terlalu banyak percobaan login untuk NIK ini. Coba lagi dalam 15 menit.'),
+});
+
+const mfaIpRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 100,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => ipKey(req.ip),
+	handler: rateLimitHandler('Terlalu banyak percobaan verifikasi MFA. Coba lagi dalam 15 menit.'),
+});
+
+const mfaAdminRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 20,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => {
+		const adminId = extractAdminIdFromMfaToken(req);
+		if (!adminId) return ipKey(req.ip);
+		return `mfa-admin:${adminId}`;
+	},
+	handler: rateLimitHandler('Terlalu banyak percobaan verifikasi MFA. Coba lagi dalam 15 menit.'),
+});
+
+const accountMfaRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 20,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => `account-mfa-admin:${req.admin?.id ?? ipKey(req.ip)}`,
+	handler: rateLimitHandler('Terlalu banyak percobaan verifikasi. Coba lagi dalam 15 menit.'),
 });
 
 // General API rate limiter (prevent abuse)
@@ -213,8 +316,10 @@ app.get('/api/health', async (req, res) => {
 	}
 });
 
-app.use('/api/auth', authRateLimiter, authRouter);
+app.use('/api/auth/mfa', mfaIpRateLimiter, mfaAdminRateLimiter, authMfaRouter);
+app.use('/api/auth', loginIpRateLimiter, loginNikRateLimiter, authRouter);
 app.use('/api/employee-auth', authRateLimiter, employeeAuthRouter);
+app.use('/api/account', requireAdminAuth, accountMfaRateLimiter, accountSecurityRouter);
 app.use('/api/employee-me', employeeMeRouter);
 app.use('/api/global-search', requireAdminAuth, requireWriteRole, globalSearchRouter);
 app.use('/api/dashboard', requireAdminAuth, requireWriteRole, dashboardRouter);
@@ -250,6 +355,7 @@ app.use('/api/admin/email-notification-settings', requireAdminAuth, requireWrite
 
 // Initialize cron jobs
 initExpiryNotificationJob();
+initMfaCleanupJob();
 
 // Serve static frontend build (production only)
 const distPath = join(__dirname, '..', 'dist');

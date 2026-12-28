@@ -52,6 +52,13 @@ function AuthProvider({ children }) {
 				window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
 				setUser(nextUser);
 			},
+			updateSession: (patch) => {
+				setUser((currentUser) => {
+					const nextUser = { ...(currentUser || {}), ...(patch || {}) };
+					window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+					return nextUser;
+				});
+			},
 			logout: () => {
 				window.localStorage.removeItem(AUTH_STORAGE_KEY);
 				setUser(null);

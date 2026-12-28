@@ -589,21 +589,105 @@ model EmployeePushSubscription {
 }
 
 model MasterAdmin {
-  id               Int                       @id @default(autoincrement())
-  employeeId       Int                       @unique
-  password         String                    @db.VarChar(255)
-  role             String                    @db.VarChar(20)
-  createdAt        DateTime                  @default(now())
-  updatedAt        DateTime                  @updatedAt
-  tokenVersion     Int                       @default(0)
-  siteId           Int?
-  employee         Employee                  @relation(fields: [employeeId], references: [id])
-  site             MasterSite?               @relation(fields: [siteId], references: [id])
-  skillAssessments EmployeeSkillAssessment[]
+  id                              Int                       @id @default(autoincrement())
+  employeeId                      Int                       @unique
+  password                        String                    @db.VarChar(255)
+  role                            String                    @db.VarChar(20)
+  createdAt                       DateTime                  @default(now())
+  updatedAt                       DateTime                  @updatedAt
+  tokenVersion                    Int                       @default(0)
+  siteId                          Int?
+  mfaEnabled                      Boolean                   @default(false)
+  mfaSecretEncrypted              String?                   @db.Text
+  mfaPendingSecretEncrypted       String?                   @db.Text
+  mfaPendingSecretExpiresAt       DateTime?
+  mfaEnrolledAt                   DateTime?
+  mfaGraceStartedAt               DateTime?
+  mfaLastUsedTimeStep             Int?
+  mfaFailedAttempts               Int                       @default(0)
+  mfaFailedWindowStartedAt        DateTime?
+  mfaLockedUntil                  DateTime?
+  mfaRecoveryRequired             Boolean                   @default(false)
+  mfaRecoveryEmailVerifiedAt      DateTime?
+  mfaEmailOtpLastSentAt           DateTime?
+  mfaEmailOtpWindowStartedAt      DateTime?
+  mfaEmailOtpWindowCount          Int                       @default(0)
+  mfaEmailOtpDailyWindowStartedAt DateTime?
+  mfaEmailOtpDailyCount           Int                       @default(0)
+  employee                        Employee                  @relation(fields: [employeeId], references: [id])
+  site                            MasterSite?               @relation(fields: [siteId], references: [id])
+  skillAssessments                EmployeeSkillAssessment[]
+  mfaBackupCodes                  AdminMfaBackupCode[]
+  mfaEmailOtps                    AdminMfaEmailOtp[]
+  mfaChallenges                   AdminMfaChallenge[]
+  mfaAuditLogsAsActor             AdminMfaAuditLog[]        @relation("MfaAuditActor")
+  mfaAuditLogsAsTarget            AdminMfaAuditLog[]        @relation("MfaAuditTarget")
 
   @@index([employeeId])
   @@index([siteId])
   @@map("master_admins")
+}
+
+enum AdminMfaChallengeType {
+  challenge
+  setup_initial
+  setup_recovery
+}
+
+model AdminMfaBackupCode {
+  id         Int         @id @default(autoincrement())
+  adminId    Int
+  lookupHash String      @db.VarChar(64)
+  codeHash   String      @db.VarChar(255)
+  usedAt     DateTime?
+  createdAt  DateTime    @default(now())
+  admin      MasterAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, lookupHash])
+  @@map("admin_mfa_backup_codes")
+}
+
+model AdminMfaEmailOtp {
+  id         String      @id @default(uuid())
+  adminId    Int
+  codeHash   String      @db.VarChar(64)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime    @default(now())
+  admin      MasterAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
+  @@map("admin_mfa_email_otps")
+}
+
+model AdminMfaChallenge {
+  id         String                @id
+  adminId    Int
+  type       AdminMfaChallengeType
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime              @default(now())
+  admin      MasterAdmin           @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
+  @@map("admin_mfa_challenges")
+}
+
+model AdminMfaAuditLog {
+  id            Int          @id @default(autoincrement())
+  actorAdminId  Int?
+  targetAdminId Int?
+  action        String       @db.VarChar(64)
+  ipAddress     String?      @db.VarChar(100)
+  userAgent     String?      @db.Text
+  createdAt     DateTime     @default(now())
+  actor         MasterAdmin? @relation("MfaAuditActor", fields: [actorAdminId], references: [id], onDelete: SetNull)
+  target        MasterAdmin? @relation("MfaAuditTarget", fields: [targetAdminId], references: [id], onDelete: SetNull)
+
+  @@index([targetAdminId, createdAt])
+  @@index([actorAdminId, createdAt])
+  @@index([createdAt])
+  @@map("admin_mfa_audit_logs")
 }
 
 model GuidanceRecord {

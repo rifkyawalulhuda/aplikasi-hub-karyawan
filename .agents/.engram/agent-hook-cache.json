@@ -1,0 +1,347 @@
+{
+  "records": {
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_d440c7177ffe9eev7FHoixBt2C": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_d440c7177ffe9eev7FHoixBt2C",
+      "promptHash": "e30fa44eee16e8ec1ffcef1277ea628292d13c78deb335518b07bdf337f461a2",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_95afd5e7-7ec8-4234-adda-6f91adb56cd5": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_95afd5e7-7ec8-4234-adda-6f91adb56cd5",
+      "promptHash": "d54b8ed80c86e3ac3bf64d1b4040e9a0922fa338f6026f5834bc2c39d6ec9969",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_b05a8f36-e8fd-4f07-9049-ca95afeafd2b": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_b05a8f36-e8fd-4f07-9049-ca95afeafd2b",
+      "promptHash": "b55db74c9f257da4811f3c19453c288f6972755130f8b7c7fe60e682c8155501",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_bc00e20c-be69-4447-af01-9da2a6051e53": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_bc00e20c-be69-4447-af01-9da2a6051e53",
+      "promptHash": "6af869558e661f459751e78138f0177159a0f7acf567cfa63b501137130d07d5",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_2e8d39c3-0591-4ee4-bd06-e8f85c722f8a": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_2e8d39c3-0591-4ee4-bd06-e8f85c722f8a",
+      "promptHash": "84f9efd299ba879007c84cd05bf730bdc039e9e68e90f063956f62ffd0df2661",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_d43f88c57ffeT6QR3oPQsB1to3": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_d43f88c57ffeT6QR3oPQsB1to3",
+      "promptHash": "cc3b0d45be68401d415e347ca387dab764fd3a0236dcb3f88dd67dc6d6791d13",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_fb27d547-bba2-4844-a90c-62b99c26c351": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_fb27d547-bba2-4844-a90c-62b99c26c351",
+      "promptHash": "d53f827f3510fa181a76fab8c03099a4927e76889e6d7a65c351e11c9c4baf85",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_db00902e-1d77-4d7d-a1ba-0aa46b539d4f": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_db00902e-1d77-4d7d-a1ba-0aa46b539d4f",
+      "promptHash": "916cb98791f16d8d4c38b81f8dcadb037f9ed5a15573657d9528106afe61694c",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_059d87f2-bb92-416a-abfa-07c3222a38af": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_059d87f2-bb92-416a-abfa-07c3222a38af",
+      "promptHash": "a3e59aa82636c8406d5d4dc3d86ef2baf56a82124709424ecb5d5a3c49526b5a",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_cd245352-4f5e-4905-85cd-d357ea5c15b4": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_cd245352-4f5e-4905-85cd-d357ea5c15b4",
+      "promptHash": "3b39af872e47845655c4485a75786ec44a843dfc67250bc5e24bb4736efe6562",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_005e4a04-7ac3-48a5-907d-0ce895c80183": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_005e4a04-7ac3-48a5-907d-0ce895c80183",
+      "promptHash": "d94f4f14b8098de86a9dd9e28fb954d8da9c406b23ec52f0bd96f1f1975c3323",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_4f9b7602-8d36-4ddb-9ee3-4f59daad116b": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_4f9b7602-8d36-4ddb-9ee3-4f59daad116b",
+      "promptHash": "ab9d555980374297adeed57c400c45ad2f8f650acdef2d2c8f7a5ba4db546c61",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_54dee1e8-cd86-42e4-a293-c5dcf65dfe49": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_54dee1e8-cd86-42e4-a293-c5dcf65dfe49",
+      "promptHash": "1c57ca9342091f24a41f19162191ad3b3a9a3533bfa5109e50671629d5e31df4",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_37c08615-d82e-4522-981b-463979fedfea": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_37c08615-d82e-4522-981b-463979fedfea",
+      "promptHash": "d7318eba8f65a3b49841f9221abd0703bf63deacb3235fed0cd28bcd3de853e0",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_436760a3-ac64-4060-be43-ecaaee8c50ce": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_436760a3-ac64-4060-be43-ecaaee8c50ce",
+      "promptHash": "81834ecba1068aba696de7743d757be42b70614d33603d79aaf26f439be7924c",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_d3ecff0a-0cc2-4ffa-a8ff-fc3b502521a9": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_d3ecff0a-0cc2-4ffa-a8ff-fc3b502521a9",
+      "promptHash": "4a1aee48b36c01d10020eef2304a84764d4a4c7747b18297715d45420210a646",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_ef51c380-b3be-4bb4-90e4-d8e44c7e58bd": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_ef51c380-b3be-4bb4-90e4-d8e44c7e58bd",
+      "promptHash": "d74380cd6ae278b8183487f447f8839ddc7b29d4a162cc93e8d4f8cbe3658e41",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_72018ebc-2d0d-4ae0-b39c-8484696d0d8c": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_72018ebc-2d0d-4ae0-b39c-8484696d0d8c",
+      "promptHash": "ee3d5602a356992bef6b8385a31ddc3c815e4f04e5edfba3579b9cfc61a54f77",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_03488e15-7dc7-4418-b663-2abb7f915bf0": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_03488e15-7dc7-4418-b663-2abb7f915bf0",
+      "promptHash": "99f8aedfbf996d23083d258e3fc602f4dbf6015930a9c2173b7973eb1b053ff7",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_6861369d-79c6-4210-b368-86fa6387aaf5": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_6861369d-79c6-4210-b368-86fa6387aaf5",
+      "promptHash": "a85c5726453eea5015c6a2261cd0b037153fee8d36bb7fa4cd31de566354dfd9",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_8d52766e-6fe6-4469-a6f2-d4310721088d": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_8d52766e-6fe6-4469-a6f2-d4310721088d",
+      "promptHash": "eab54289d66d4895dee03f437c9e5f24d3ff75a702117b3feefa3716aa27ae1d",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_d93f50ce-0a5b-4d6f-917c-64f03495e9f6": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_d93f50ce-0a5b-4d6f-917c-64f03495e9f6",
+      "promptHash": "f5694c965872831e9a847c1bf623f5b0b3be8706cba29413345f635c20edb7d2",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_03244637-3ced-4147-9a71-6a474433e2a1": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_03244637-3ced-4147-9a71-6a474433e2a1",
+      "promptHash": "ad573831cf5b6cfdca43068196723ef4f2494483b8d6680297fb2d57d4569047",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_513d30fe-56cc-46d8-ae16-eb3104bbf464": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_513d30fe-56cc-46d8-ae16-eb3104bbf464",
+      "promptHash": "dcd677e3470c261f4bea9ebc0cbf7c08a29fc541cec9126428fdd55b977f2f62",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_c30ea91c-0bd9-49ea-814b-8aa4c2afdd30": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_c30ea91c-0bd9-49ea-814b-8aa4c2afdd30",
+      "promptHash": "2349997e871c393fbe14d4fbde5666b1d35f902c5e318b43de110b466b05821a",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_2e1a56d2-390c-4b75-8ef6-14ef94df4059": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_2e1a56d2-390c-4b75-8ef6-14ef94df4059",
+      "promptHash": "3509bdef022fd41c868170e59e796def832d9757815d811e55a9845c24637d23",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_f1cf8584-d7d0-4a54-bdf5-c933e54141dc": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_f1cf8584-d7d0-4a54-bdf5-c933e54141dc",
+      "promptHash": "1a2ebd9647160a8ab1c056aab34faff50dd552bc50c85bf72eb60def44ecd83a",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_851faad2-70f5-4a04-8a2d-8dbd15226fcc": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_851faad2-70f5-4a04-8a2d-8dbd15226fcc",
+      "promptHash": "9dce5f8027aec9f346c676b5a3d8a6379cd8e98e7872dcb24e30488fc2e53807",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_db89fc06-350b-4b79-9bbb-02e325155669": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_db89fc06-350b-4b79-9bbb-02e325155669",
+      "promptHash": "2b3afd20cea85db2029cba2093c7abfd817ebf3b66789efbfc5cc94de81c5572",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_ab3e8941-8c39-48e7-b74d-91ae8a0ab0d5": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_ab3e8941-8c39-48e7-b74d-91ae8a0ab0d5",
+      "promptHash": "4a5868bac71755ac3237f0805408ecf782d081129ed09db043c6f46865030df4",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_7d816dbd-645a-4b40-9843-22f92e4576b4": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_7d816dbd-645a-4b40-9843-22f92e4576b4",
+      "promptHash": "40b8ef842a14c61e85a93eba8fcf5fc8fab60535234c4a5f3e5f8af831efe7ec",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_2a1b7b89-3d9f-44ec-b7d8-ef91a726e81b": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_2a1b7b89-3d9f-44ec-b7d8-ef91a726e81b",
+      "promptHash": "0fb3b63ec0456e71a078464f5944c836a9e8cd706bcaf91fcc40adcf4dc178d8",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_0498b0e5-99fb-480c-889f-6bc424c0765f": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_0498b0e5-99fb-480c-889f-6bc424c0765f",
+      "promptHash": "15d2bbf0dcf9af66473af1e90164d0d13c32d6369ef735c7ad96b5c9a563cd2f",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_9c3fc174-ce7f-4bbb-a7d6-515141c2656e": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_9c3fc174-ce7f-4bbb-a7d6-515141c2656e",
+      "promptHash": "e7a568cbb91e1aa6883e635955565b9a424fa73681c584deabb9f0b3ba523f38",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_8902eeaf-2323-4d64-bc85-be60655fd3fe": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_8902eeaf-2323-4d64-bc85-be60655fd3fe",
+      "promptHash": "aaaecbee9a92d940d508eafd9329dba887dd43904d59981d4cb776a67222f872",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_0cb2eb55-b898-42e3-ac46-761fb7006f70": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_0cb2eb55-b898-42e3-ac46-761fb7006f70",
+      "promptHash": "370ee31d665a5b5dd1543094c14fb94eec9947fabd1279c2c8d7d16c50d3e1ba",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_d51c7475-82fc-4e8f-8b0f-04ab5ba73185": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_d51c7475-82fc-4e8f-8b0f-04ab5ba73185",
+      "promptHash": "2b8d8792f59f621b8b6fbcb54f97d333fcd18f5cff77c04a1cdd1efd4d14fd14",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_cdfab59a-ec02-4cb1-a649-631650d89d39": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_cdfab59a-ec02-4cb1-a649-631650d89d39",
+      "promptHash": "bfab9929d4c42e4e9ac36bcf0fef59e044c635a6391bb6c472e9bb1298864baa",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_197ff189-b97f-4d27-b22f-f8bdd15d7ffe": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_197ff189-b97f-4d27-b22f-f8bdd15d7ffe",
+      "promptHash": "10bfd8045fd12bc49f1093a615e1ecf1be76eb1843aefebbb12682cfba360c2c",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_943310ee-ac19-4523-ace6-cb7375235afb": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_943310ee-ac19-4523-ace6-cb7375235afb",
+      "promptHash": "9b2571e7d7a98325f9a815977dcff42d1e2fa8e443295a4e540115c99e01a168",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_1055fb43-dad0-4dc1-86f7-8278e9685a8b": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_1055fb43-dad0-4dc1-86f7-8278e9685a8b",
+      "promptHash": "f0a6b28d5fe70feef76cf93881c5479985b2e3e394d6092d45ec6d7a642e6e85",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_a2743ab6-d417-45df-bb46-2197a8cce8c2": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_a2743ab6-d417-45df-bb46-2197a8cce8c2",
+      "promptHash": "42e6abc168f2075d2b62afe51cf86a8aa425815dc30e26ebdcf3072b0a28f31f",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_db3437a9-018a-4cdb-b6d3-511051a7e5f9": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_db3437a9-018a-4cdb-b6d3-511051a7e5f9",
+      "promptHash": "2ad7c4bd1c22113b5aa7d9d0e7f0db943b44d4980472a83b8934e7cc31349a85",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_4e40524b-7a34-48e7-84de-91c0692dac5b": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_4e40524b-7a34-48e7-84de-91c0692dac5b",
+      "promptHash": "7557903fba9e5010252a3dcb191f8d10661605181ba4148ec72431535ac1646c",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_e10a054b-e77c-43de-a596-91ae7a5686a1": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_e10a054b-e77c-43de-a596-91ae7a5686a1",
+      "promptHash": "af1c5ccc84593669d9ed123940f5c8af32918bce2c3de9d44abbd26fd7fe554c",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_aa7e7a90-6ac4-4d34-b265-f5cf18a6ac83": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_aa7e7a90-6ac4-4d34-b265-f5cf18a6ac83",
+      "promptHash": "75bdfefe442f7667083c2d7ec813eb45d47649ad1f84c845ce4df339e792224b",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_86173baa-d235-4434-b3ca-48bf859572fc": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_86173baa-d235-4434-b3ca-48bf859572fc",
+      "promptHash": "fe1b030d74e1abd3899fd23d027139d6d39e979b8700c072a7ac8fefe1320085",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_39cdf70c-9015-4494-9253-f7dd15ec8c74": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_39cdf70c-9015-4494-9253-f7dd15ec8c74",
+      "promptHash": "497d4468db2141ec5f44a88ede784f571728a40bac40ab30eed2f51ac949712a",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    },
+    "opencode:1dd1ce8fdc93b2d7359ecf4e5c2549811850c5aa63b208ebc83bf5a2b42fb837:ses_aut_3de5d98d-588e-4f07-869b-874c7f48d048": {
+      "host": "opencode",
+      "cwd": "E:\\Github\\aplikasi-hub-karyawan",
+      "sessionId": "ses_aut_3de5d98d-588e-4f07-869b-874c7f48d048",
+      "promptHash": "3a791bfd5c90573113d949e5616dab7586530a549f888512774c12ec42986893",
+      "routedSignature": "4261bcac0d01331dcb1713f7ef73a6c7e68d34116d9728f20248106876586631"
+    }
+  }
+}

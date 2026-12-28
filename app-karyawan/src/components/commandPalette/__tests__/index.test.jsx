@@ -57,13 +57,7 @@ const recent = [
 function renderPalette(props = {}) {
 	return render(
 		<MemoryRouter>
-			<CommandPalette
-				open
-				onClose={vi.fn()}
-				navItems={navItems}
-				recent={recent}
-				{...props}
-			/>
+			<CommandPalette open onClose={vi.fn()} navItems={navItems} recent={recent} {...props} />
 		</MemoryRouter>,
 	);
 }

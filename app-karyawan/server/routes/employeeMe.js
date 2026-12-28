@@ -1009,17 +1009,49 @@ router.get('/dashboard', async (req, res, next) => {
 	}
 });
 
-router.get('/profile', async (req, res) => res.json(buildEmployeePortalProfile(req.employee)));
+router.get('/profile', async (req, res, next) => {
+	try {
+		const adminAccount = await prisma.masterAdmin.findUnique({
+			where: { employeeId: req.employee.id },
+			select: { role: true },
+		});
+		const emailManagedBySuperAdmin = Boolean(
+			adminAccount && ['admin', 'super_admin'].includes(adminAccount.role),
+		);
+		return res.json({
+			...buildEmployeePortalProfile(req.employee),
+			emailManagedBySuperAdmin,
+		});
+	} catch (error) {
+		return next(error);
+	}
+});
 
 router.patch('/profile', async (req, res, next) => {
 	try {
 		const { phoneNumber, email } = validateSelfServiceProfilePayload(req.body);
 		const currentPhoneNumber = normalizeString(req.employee.phoneNumber || '');
 		const currentEmail = normalizeString(req.employee.email || '');
-		const nextEmail = email || null;
-		const nextEmailComparable = nextEmail || '';
+		// Field email yang tidak dikirim berarti "tanpa perubahan" (mis. akun
+		// admin yang hanya mengubah kontak); hanya kirim eksplisit yang dihitung.
+		const emailProvided = Object.prototype.hasOwnProperty.call(req.body || {}, 'email');
+		const nextEmailComparable = emailProvided ? email || '' : currentEmail;
+		const nextEmail = emailProvided ? email || null : req.employee.email || null;
 		const hasPhoneChanged = currentPhoneNumber !== phoneNumber;
 		const hasEmailChanged = currentEmail !== nextEmailComparable;
+
+		if (hasEmailChanged) {
+			const adminAccount = await prisma.masterAdmin.findUnique({
+				where: { employeeId: req.employee.id },
+				select: { role: true },
+			});
+			if (adminAccount && ['admin', 'super_admin'].includes(adminAccount.role)) {
+				return res.status(403).json({
+					message:
+						'Email akun admin/super admin tidak dapat diubah melalui Portal Karyawan. Hubungi Super Admin.',
+				});
+			}
+		}
 
 		if (!hasPhoneChanged && !hasEmailChanged) {
 			return res.json({

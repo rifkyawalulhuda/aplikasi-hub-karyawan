@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -8,7 +9,9 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
 import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
 
+import MfaCodeFields from '@/components/auth/mfaCodeFields';
 import FormInput from '@/components/formInput';
 import { useAuth } from '@/contexts/authContext';
 import {
@@ -41,6 +44,8 @@ function toDefaultValues(initialValue) {
 		joinDate: initialValue?.joinDate || '',
 		phoneNumber: initialValue?.phoneNumber || '',
 		email: initialValue?.email || '',
+		mfaMethod: 'totp',
+		mfaVerificationCode: '',
 	};
 }
 
@@ -52,17 +57,47 @@ function EmployeeFormDialog({ open, loading, initialValue, options, onClose, onS
 		control,
 		handleSubmit,
 		reset,
+		setValue,
 		watch,
 		formState: { errors, dirtyFields },
 	} = useForm({
 		defaultValues: toDefaultValues(initialValue),
 	});
+	const [mfaError, setMfaError] = useState('');
 
 	useEffect(() => {
 		reset(toDefaultValues(initialValue));
+		setMfaError('');
 	}, [initialValue, open, reset]);
 
 	const selectedSiteId = watch('siteId');
+	const emailValue = watch('email');
+	const mfaMethod = watch('mfaMethod');
+	const mfaVerificationCode = watch('mfaVerificationCode');
+	const isAdminEmail = Boolean(initialValue?.isMfaAdmin);
+	const emailDisabled = isAdminEmail && !isSuperAdmin;
+	const emailChanged = isEditMode && emailValue !== (initialValue?.email || '');
+	const requiresMfa = isEditMode && isAdminEmail && isSuperAdmin && emailChanged;
+
+	const handleValidSubmit = handleSubmit((values) => {
+		if (requiresMfa) {
+			const rawCode = String(values.mfaVerificationCode || '').trim();
+			const normalized = values.mfaMethod === 'backup_code' ? rawCode.toUpperCase() : rawCode.replace(/\s/g, '');
+			if (!normalized) {
+				setMfaError('Kode verifikasi MFA wajib diisi.');
+				return;
+			}
+			if (values.mfaMethod !== 'backup_code' && !/^\d{6}$/.test(normalized)) {
+				setMfaError('Kode autentikator harus 6 digit angka.');
+				return;
+			}
+			setMfaError('');
+			onSubmit({ ...values, mfaVerificationCode: normalized });
+			return;
+		}
+		const { mfaMethod: _mfaMethod, mfaVerificationCode: _mfaVerificationCode, ...rest } = values;
+		onSubmit(rest);
+	});
 
 	// Organization masters (department, work location, job role, group shift) are per-site.
 	// Super admin sees every site's rows, so narrow the dropdowns to the chosen site.
@@ -92,7 +127,7 @@ function EmployeeFormDialog({ open, loading, initialValue, options, onClose, onS
 					component="form"
 					id="employee-master-form"
 					sx={{ pt: 1 }}
-					onSubmit={handleSubmit(onSubmit)}
+					onSubmit={handleValidSubmit}
 				>
 					<Grid item xs={12} md={6}>
 						<FormInput
@@ -355,8 +390,41 @@ function EmployeeFormDialog({ open, loading, initialValue, options, onClose, onS
 							errors={errors}
 							dirtyFields={dirtyFields}
 							fullWidth
+							disabled={emailDisabled}
 						/>
+						{emailDisabled ? (
+							<Alert severity="info" sx={{ mt: 1 }}>
+								Email karyawan yang tertaut ke akun admin/super admin hanya dapat diubah oleh Super
+								Admin.
+							</Alert>
+						) : null}
+						{isAdminEmail && isSuperAdmin && !emailDisabled ? (
+							<Alert severity="info" sx={{ mt: 1 }}>
+								Perubahan email akun admin/super admin memerlukan verifikasi MFA milik Anda.
+							</Alert>
+						) : null}
 					</Grid>
+					{requiresMfa && (
+						<Grid item xs={12}>
+							<Stack spacing={1.5}>
+								<MfaCodeFields
+									method={mfaMethod}
+									onMethodChange={(nextMethod) => {
+										setValue('mfaMethod', nextMethod, { shouldDirty: true });
+										setValue('mfaVerificationCode', '');
+										setMfaError('');
+									}}
+									code={mfaVerificationCode}
+									onCodeChange={(nextCode) => {
+										setValue('mfaVerificationCode', nextCode, { shouldDirty: true });
+										setMfaError('');
+									}}
+									errorMessage={mfaError}
+									disabled={loading}
+								/>
+							</Stack>
+						</Grid>
+					)}
 				</Grid>
 			</DialogContent>
 			<DialogActions sx={{ px: 3, pb: 3 }}>

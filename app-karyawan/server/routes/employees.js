@@ -7,6 +7,9 @@ import { pruneImportErrorReports } from '../lib/importErrorReports.js';
 
 import { assertWorksheetWithinLimits, assertXlsxArchiveWithinLimits } from '../lib/xlsxImportGuard.js';
 import { Router } from 'express';
+
+import { handleMfaRouteError, getRequestMeta, requireActorMfa } from '../lib/mfaGuards.js';
+import { sendMfaSecurityNotification } from '../lib/mfaEmail.js';
 import multer from 'multer';
 
 import prisma from '../lib/prisma.js';
@@ -255,6 +258,10 @@ function mapEmployee(employee, { includeSite = false } = {}) {
 		joinDate: formatDateForClient(employee.joinDate),
 		phoneNumber: employee.phoneNumber,
 		email: employee.email,
+		adminRole: employee.adminAccounts?.role || null,
+		isMfaAdmin: Boolean(
+			employee.adminAccounts && ['admin', 'super_admin'].includes(employee.adminAccounts.role),
+		),
 	};
 }
 
@@ -967,6 +974,7 @@ router.get(
 				jobRole: true,
 				jobLevel: true,
 				site: true,
+				adminAccounts: { select: { role: true, mfaEnabled: true } },
 			},
 		});
 
@@ -1231,6 +1239,7 @@ router.get(
 				workLocation: true,
 				jobRole: true,
 				jobLevel: true,
+				adminAccounts: { select: { role: true, mfaEnabled: true } },
 				...(req.isSuperAdmin ? { site: true } : {}),
 			},
 			orderBy: { id: 'asc' },
@@ -1278,7 +1287,12 @@ router.put(
 			return res.status(400).json({ message: 'ID tidak valid.' });
 		}
 
-		const existing = await prisma.employee.findUnique({ where: { id } });
+		const existing = await prisma.employee.findUnique({
+			where: { id },
+			include: {
+				adminAccounts: { select: { id: true, role: true, mfaEnabled: true } },
+			},
+		});
 		if (!existing) {
 			return res.status(404).json({ message: 'Data tidak ditemukan.' });
 		}
@@ -1295,18 +1309,91 @@ router.put(
 			updateData.tokenVersion = { increment: 1 };
 		}
 
-		const employee = await prisma.employee.update({
-			where: { id },
-			data: updateData,
-			include: {
-				department: true,
-				groupShift: true,
-				workLocation: true,
-				jobRole: true,
-				jobLevel: true,
-				site: true,
-			},
+		const oldEmail = existing.email || null;
+		const newEmail = updateData.email || null;
+		const emailChanged = oldEmail !== newEmail;
+		const linkedRole = existing.adminAccounts?.role || null;
+		const linkedMfaAdmin = Boolean(linkedRole && ['admin', 'super_admin'].includes(linkedRole));
+
+		if (emailChanged && linkedMfaAdmin) {
+			if (!req.isSuperAdmin) {
+				return res.status(403).json({
+					message:
+						'Email karyawan yang tertaut ke akun admin/super admin hanya dapat diubah oleh Super Admin.',
+				});
+			}
+			try {
+				await requireActorMfa({
+					req,
+					method: req.body?.mfaMethod,
+					code: req.body?.mfaVerificationCode,
+					action: 'REAUTH_FAIL',
+					now: new Date(),
+				});
+			} catch (error) {
+				const handled = handleMfaRouteError(error, res);
+				if (handled !== null) return handled;
+				throw error;
+			}
+		}
+
+		const actor = emailChanged && linkedMfaAdmin
+			? await prisma.masterAdmin.findUnique({
+					where: { id: req.admin.id },
+					include: { employee: true },
+			  })
+			: null;
+		const meta = getRequestMeta(req);
+
+		const employee = await prisma.$transaction(async (tx) => {
+			const updated = await tx.employee.update({
+				where: { id },
+				data: updateData,
+				include: {
+					department: true,
+					groupShift: true,
+					workLocation: true,
+					jobRole: true,
+					jobLevel: true,
+					site: true,
+					adminAccounts: { select: { role: true, mfaEnabled: true } },
+				},
+			});
+
+			if (emailChanged && linkedMfaAdmin && existing.adminAccounts?.id) {
+				// Email adalah kanal pemulihan MFA; setiap perubahan harus
+				// membatalkan sesi admin target agar token lama tidak bertahan.
+				await tx.masterAdmin.update({
+					where: { id: existing.adminAccounts.id },
+					data: { tokenVersion: { increment: 1 } },
+				});
+				await tx.adminMfaAuditLog.create({
+					data: {
+						actorAdminId: req.admin.id,
+						targetAdminId: existing.adminAccounts.id,
+						action: 'EMAIL_CHANGE',
+						ipAddress: meta.ipAddress,
+						userAgent: meta.userAgent,
+					},
+				});
+			}
+
+			return updated;
 		});
+
+		if (emailChanged && linkedMfaAdmin && oldEmail) {
+			try {
+				await sendMfaSecurityNotification({
+					to: oldEmail,
+					name: existing.fullName,
+					event: 'EMAIL_CHANGE',
+					newEmail: newEmail,
+					actorName: actor?.employee?.fullName || null,
+				});
+			} catch (notificationError) {
+				console.error('[MFA] Gagal mengirim notifikasi perubahan email admin:', notificationError?.message || notificationError);
+			}
+		}
 
 		return res.json(mapEmployee(employee, { includeSite: req.isSuperAdmin }));
 	}),

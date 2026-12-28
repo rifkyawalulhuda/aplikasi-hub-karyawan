@@ -252,4 +252,12 @@ async function queueAndSendEmail(prisma, payload) {
 	}
 }
 
-export { getAppBaseUrl, getEmployeePortalBaseUrl, queueAndSendEmail };
+export {
+	getAppBaseUrl,
+	getBrevoApiConfig,
+	getEmployeePortalBaseUrl,
+	getSmtpConfig,
+	getTransporter,
+	queueAndSendEmail,
+	sendViaBrevoApi,
+};

@@ -15,6 +15,7 @@ import Switch from '@mui/material/Switch';
 // Icons
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 
@@ -62,7 +63,15 @@ function LoggedUser() {
 				onClose={handleClose}
 				PaperProps={{ sx: { mt: 1, borderRadius: 2.5, minWidth: 240, border: 1, borderColor: 'border' } }}
 			>
-				<UserMenu handleClose={handleClose} user={user} onLogout={handleLogout} />
+				<UserMenu
+					handleClose={handleClose}
+					user={user}
+					onLogout={handleLogout}
+					onOpenSecurity={() => {
+						handleClose();
+						navigate('/pengaturan/keamanan');
+					}}
+				/>
 			</Menu>
 			<ButtonBase
 				onClick={handleClick}
@@ -100,10 +109,11 @@ function LoggedUser() {
 	);
 }
 
-function UserMenu({ handleClose, user, onLogout }) {
+function UserMenu({ handleClose, user, onLogout, onOpenSecurity }) {
 	const dispatch = useDispatch();
 	const mode = useSelector(selectThemeMode);
 	const isDarkMode = mode === 'dark';
+	const canAccessSecurity = ['admin', 'super_admin'].includes(user?.role);
 
 	const handleToggleTheme = () => {
 		dispatch(setConfigKey({ key: 'mode', value: isDarkMode ? 'light' : 'dark' }));
@@ -123,6 +133,21 @@ function UserMenu({ handleClose, user, onLogout }) {
 				</Typography>
 			</Stack>
 			<Divider sx={{ my: 0.75 }} />
+			{canAccessSecurity ? (
+				<MenuItem onClick={onOpenSecurity} sx={{ gap: 1 }}>
+					<ListItemIcon sx={{ minWidth: 28 }}>
+						<SecurityOutlinedIcon fontSize="small" />
+					</ListItemIcon>
+					<Typography variant="body2" sx={{ flex: 1 }}>
+						Keamanan Akun
+					</Typography>
+					{user?.mfaEnabled === false ? (
+						<Typography variant="caption" color="warning.main" fontWeight={600}>
+							MFA
+						</Typography>
+					) : null}
+				</MenuItem>
+			) : null}
 			<MenuItem onClick={handleToggleTheme} sx={{ gap: 1 }}>
 				<ListItemIcon sx={{ minWidth: 28 }}>
 					{isDarkMode ? (

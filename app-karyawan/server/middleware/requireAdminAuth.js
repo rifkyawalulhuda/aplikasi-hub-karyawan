@@ -11,6 +11,13 @@ async function requireAdminAuth(req, res, next) {
 		}
 
 		const payload = verifyAdminAccessToken(token);
+
+		// Token sementara MFA memakai kunci tanda tangan berbeda, tetapi tetap
+		// ditolak secara eksplisit bila scope bukan token akses penuh.
+		if (payload.scope !== 'admin-access') {
+			return res.status(401).json({ message: 'Token tidak valid.' });
+		}
+
 		const admin = await prisma.masterAdmin.findUnique({
 			where: { id: Number(payload.sub) },
 			include: {

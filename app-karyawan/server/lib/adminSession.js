@@ -2,6 +2,7 @@ import crypto from 'crypto';
 
 const DEFAULT_ADMIN_SECRET = 'dev-admin-auth-secret';
 const TOKEN_TTL_SECONDS = 60 * 60 * 12;
+const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getAdminAuthSecret() {
 	const configuredSecret = process.env.ADMIN_AUTH_SECRET;
@@ -32,6 +33,21 @@ function signTokenPayload(encodedHeader, encodedPayload) {
 		.digest('base64url');
 }
 
+function computeMfaGraceEndsAt(record, now = new Date()) {
+	if (!record || record.mfaEnabled || !record.mfaGraceStartedAt) {
+		return null;
+	}
+
+	const startedAt = record.mfaGraceStartedAt instanceof Date ? record.mfaGraceStartedAt : new Date(record.mfaGraceStartedAt);
+
+	if (Number.isNaN(startedAt.getTime())) {
+		return null;
+	}
+
+	const endsAt = new Date(startedAt.getTime() + GRACE_PERIOD_MS);
+	return endsAt.getTime() > now.getTime() ? endsAt.toISOString() : null;
+}
+
 function createAdminAccessToken(admin) {
 	const header = toBase64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
 	const issuedAt = Math.floor(Date.now() / 1000);
@@ -42,6 +58,7 @@ function createAdminAccessToken(admin) {
 			role: admin.role,
 			siteId: admin.siteId ?? null,
 			tokenVersion: typeof admin.tokenVersion === 'number' ? admin.tokenVersion : 0,
+			scope: 'admin-access',
 			type: 'admin-access',
 			iat: issuedAt,
 			exp: issuedAt + TOKEN_TTL_SECONDS,
@@ -94,7 +111,7 @@ function verifyAdminAccessToken(token) {
 		throw Object.assign(new Error('Token tidak valid.'), { statusCode: 401 });
 	}
 
-	if (payload.type !== 'admin-access' || !payload.sub || !payload.employeeId) {
+	if (payload.type !== 'admin-access' || payload.scope !== 'admin-access' || !payload.sub || !payload.employeeId) {
 		throw Object.assign(new Error('Token tidak valid.'), { statusCode: 401 });
 	}
 
@@ -109,4 +126,26 @@ function verifyAdminAccessToken(token) {
 	return payload;
 }
 
-export { createAdminAccessToken, verifyAdminAccessToken };
+function mapAdminSession(record) {
+	return {
+		id: record.id,
+		role: record.role,
+		employeeId: record.employeeId,
+		name: record.employee.fullName,
+		nik: record.employee.employeeNo,
+		siteId: record.siteId,
+		siteName: record.site?.name,
+		email: record.employee.email || null,
+		mfaEnabled: Boolean(record.mfaEnabled),
+		mfaGraceEndsAt: computeMfaGraceEndsAt(record),
+	};
+}
+
+export {
+	GRACE_PERIOD_MS,
+	computeMfaGraceEndsAt,
+	createAdminAccessToken,
+	getAdminAuthSecret,
+	mapAdminSession,
+	verifyAdminAccessToken,
+};

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import withScrollTopFabButton from '@hocs/withScrollTopFabButton';
 import WidthPageTransition from '@hocs/widthPageTransition';
 
 import { useSelector } from '@/store';
 import { selectThemeConfig } from '@/store/theme/selectors';
 import { useAuth } from '@/contexts/authContext';
+import { formatGraceDate } from '@/utils/mfa';
 // MUI
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Fab from '@mui/material/Fab';
 // Icons
@@ -48,6 +51,13 @@ function MainLayout({ container = 'lg', pb = true }) {
 	const handleOpenPalette = useCallback(() => setPaletteOpen(true), []);
 	const handleClosePalette = useCallback(() => setPaletteOpen(false), []);
 
+	const mfaGraceEndsAt = user?.mfaGraceEndsAt ? new Date(user.mfaGraceEndsAt) : null;
+	const showMfaGraceBanner =
+		['admin', 'super_admin'].includes(user?.role) &&
+		user?.mfaEnabled === false &&
+		mfaGraceEndsAt &&
+		mfaGraceEndsAt.getTime() > Date.now();
+
 	useEffect(() => {
 		if (activePage) {
 			pushRecent({ href: activePage.href, title: activePage.title, subtitle: activePage.subtitle });
@@ -77,6 +87,21 @@ function MainLayout({ container = 'lg', pb = true }) {
 				<MainHeader navItems={filteredNavItems} sticky={stickyHeader} onOpenPalette={handleOpenPalette} />
 			</Box>
 			<Breadcrumb navItems={filteredNavItems} maxWidth={container} />
+			{showMfaGraceBanner ? (
+				<Container maxWidth={container} className="no-print" sx={{ pt: 2 }}>
+					<Alert
+						severity="warning"
+						action={
+							<Button color="inherit" size="small" component={RouterLink} to="/pengaturan/keamanan">
+								Aktifkan MFA
+							</Button>
+						}
+					>
+						Verifikasi dua langkah (MFA) belum aktif. Aktifkan sebelum{' '}
+						{formatGraceDate(user.mfaGraceEndsAt)} agar akun tetap dapat diakses.
+					</Alert>
+				</Container>
+			) : null}
 			<Container
 				maxWidth={container}
 				component="main"

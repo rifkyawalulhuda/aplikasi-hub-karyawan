@@ -79,6 +79,7 @@ const PencatatanLimbahB3PrintPage = withLazyLoadably(
 	lazy(() => import('@/pages/employeeData/pencatatanLimbahB3/PencatatanLimbahB3Print')),
 );
 const DashboardPage = withLazyLoadably(lazy(() => import('@/pages/dashboard')));
+const AccountSecurityPage = withLazyLoadably(lazy(() => import('@/pages/accountSecurity')));
 const LembarPengirimanPage = withLazyLoadably(lazy(() => import('@/pages/dokumen/lembarPengiriman')));
 const LembarPengirimanPrintPage = withLazyLoadably(lazy(() => import('@/pages/dokumen/lembarPengiriman/print')));
 const LembarPengirimanBulkPrintPage = withLazyLoadably(
@@ -174,6 +175,7 @@ function Router() {
 								element={<SiteApprovalConfigPage />}
 							/>
 							<Route path="pengaturan/email-notifikasi" element={<EmailNotificationSettingsPage />} />
+							<Route path="pengaturan/keamanan" element={<AccountSecurityPage />} />
 							<Route path="data-master/master-data-unit/master-unit" element={<MasterUnitsPage />} />
 							<Route path="data-master/master-data-unit/master-vendor" element={<MasterVendorsPage />} />
 							<Route
