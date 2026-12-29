@@ -527,16 +527,20 @@ model EmailWorkflowFailureLog {
 }
 
 model AdminNotificationReadState {
-  id             Int      @id @default(autoincrement())
-  employeeId     Int
-  notificationId String   @db.VarChar(255)
-  readAt         DateTime @default(now())
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  id             Int          @id @default(autoincrement())
+  employeeId     Int?
+  adminId        Int?
+  notificationId String       @db.VarChar(255)
+  readAt         DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  employee       Employee?    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  admin          MasterAdmin? @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, notificationId])
+  @@unique([adminId, notificationId])
   @@index([employeeId])
+  @@index([adminId])
   @@index([readAt])
   @@map("admin_notification_read_states")
 }
@@ -606,39 +610,43 @@ model EmployeePushSubscription {
 }
 
 model MasterAdmin {
-  id                              Int                       @id @default(autoincrement())
-  employeeId                      Int                       @unique
-  password                        String                    @db.VarChar(255)
-  role                            String                    @db.VarChar(20)
-  createdAt                       DateTime                  @default(now())
-  updatedAt                       DateTime                  @updatedAt
-  tokenVersion                    Int                       @default(0)
+  id                              Int                          @id @default(autoincrement())
+  employeeId                      Int?                         @unique
+  fullName                        String?                      @db.VarChar(255)
+  employeeNo                      String?                      @unique @db.VarChar(100)
+  email                           String?                      @db.VarChar(255)
+  password                        String                       @db.VarChar(255)
+  role                            String                       @db.VarChar(20)
+  createdAt                       DateTime                     @default(now())
+  updatedAt                       DateTime                     @updatedAt
+  tokenVersion                    Int                          @default(0)
   siteId                          Int?
-  mfaEnabled                      Boolean                   @default(false)
-  mfaSecretEncrypted              String?                   @db.Text
-  mfaPendingSecretEncrypted       String?                   @db.Text
+  mfaEnabled                      Boolean                      @default(false)
+  mfaSecretEncrypted              String?                      @db.Text
+  mfaPendingSecretEncrypted       String?                      @db.Text
   mfaPendingSecretExpiresAt       DateTime?
   mfaEnrolledAt                   DateTime?
   mfaGraceStartedAt               DateTime?
   mfaLastUsedTimeStep             Int?
-  mfaFailedAttempts               Int                       @default(0)
+  mfaFailedAttempts               Int                          @default(0)
   mfaFailedWindowStartedAt        DateTime?
   mfaLockedUntil                  DateTime?
-  mfaRecoveryRequired             Boolean                   @default(false)
+  mfaRecoveryRequired             Boolean                      @default(false)
   mfaRecoveryEmailVerifiedAt      DateTime?
   mfaEmailOtpLastSentAt           DateTime?
   mfaEmailOtpWindowStartedAt      DateTime?
-  mfaEmailOtpWindowCount          Int                       @default(0)
+  mfaEmailOtpWindowCount          Int                          @default(0)
   mfaEmailOtpDailyWindowStartedAt DateTime?
-  mfaEmailOtpDailyCount           Int                       @default(0)
-  employee                        Employee                  @relation(fields: [employeeId], references: [id])
-  site                            MasterSite?               @relation(fields: [siteId], references: [id])
+  mfaEmailOtpDailyCount           Int                          @default(0)
+  employee                        Employee?                    @relation(fields: [employeeId], references: [id])
+  site                            MasterSite?                  @relation(fields: [siteId], references: [id])
+  notificationReadStates          AdminNotificationReadState[]
   skillAssessments                EmployeeSkillAssessment[]
   mfaBackupCodes                  AdminMfaBackupCode[]
   mfaEmailOtps                    AdminMfaEmailOtp[]
   mfaChallenges                   AdminMfaChallenge[]
-  mfaAuditLogsAsActor             AdminMfaAuditLog[]        @relation("MfaAuditActor")
-  mfaAuditLogsAsTarget            AdminMfaAuditLog[]        @relation("MfaAuditTarget")
+  mfaAuditLogsAsActor             AdminMfaAuditLog[]           @relation("MfaAuditActor")
+  mfaAuditLogsAsTarget            AdminMfaAuditLog[]           @relation("MfaAuditTarget")
   trustedDevices                  AdminTrustedDevice[]
 
   @@index([employeeId])

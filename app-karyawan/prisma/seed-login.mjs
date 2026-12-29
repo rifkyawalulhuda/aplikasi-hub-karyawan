@@ -13,21 +13,21 @@ async function ensureMasterData() {
 	});
 
 	const workLocation = await prisma.workLocation.upsert({
-		where: { name: 'Site CLC' },
+		where: { siteId_name: { siteId: site.id, name: 'Site CLC' } },
 		update: {},
-		create: { name: 'Site CLC' },
+		create: { name: 'Site CLC', siteId: site.id },
 	});
 
 	const department = await prisma.department.upsert({
-		where: { name: 'IT' },
+		where: { siteId_name: { siteId: site.id, name: 'IT' } },
 		update: {},
-		create: { name: 'IT' },
+		create: { name: 'IT', siteId: site.id },
 	});
 
 	const jobRole = await prisma.jobRole.upsert({
-		where: { name: 'System Administrator' },
+		where: { siteId_name: { siteId: site.id, name: 'System Administrator' } },
 		update: {},
-		create: { name: 'System Administrator' },
+		create: { name: 'System Administrator', siteId: site.id },
 	});
 
 	const jobLevel = await prisma.jobLevel.upsert({
@@ -109,26 +109,25 @@ async function main() {
 		},
 	});
 
-	const masterAdminEmployee = await upsertEmployee(
-		{
-			employeeNo: 'CLC000',
-			password: 'masteradmin123',
-			fullName: 'Master Admin',
-			email: 'master.admin@local.test',
-		},
-		refs,
-	);
+	const masterAdminPasswordHash = await hashPassword('masteradmin123');
 
 	await prisma.masterAdmin.upsert({
-		where: { employeeId: masterAdminEmployee.id },
+		where: { employeeNo: 'CLC000' },
 		update: {
-			password: await hashPassword('masteradmin123'),
+			password: masterAdminPasswordHash,
 			role: 'super_admin',
+			fullName: 'Master Admin',
+			email: 'master.admin@local.test',
+			employeeId: null,
+			siteId: null,
 		},
 		create: {
-			employeeId: masterAdminEmployee.id,
-			password: await hashPassword('masteradmin123'),
+			employeeNo: 'CLC000',
+			fullName: 'Master Admin',
+			email: 'master.admin@local.test',
+			password: masterAdminPasswordHash,
 			role: 'super_admin',
+			siteId: null,
 		},
 	});
 

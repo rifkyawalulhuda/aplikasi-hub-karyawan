@@ -39,11 +39,17 @@ function normalizeStatus(value = 'all') {
 function resolveEmployeeId(req) {
 	const candidate = Number(req.admin?.employeeId);
 
-	if (!Number.isInteger(candidate)) {
-		throw Object.assign(new Error('Sesi admin tidak valid.'), { statusCode: 401 });
+	if (Number.isInteger(candidate) && candidate > 0) {
+		return candidate;
 	}
 
-	return candidate;
+	// Super Admin mandiri tidak terhubung ke baris karyawan. Log tetap boleh
+	// dibaca; penyelesaian log akan dicatat tanpa resolvedByEmployeeId.
+	if (req.admin?.role === 'super_admin') {
+		return null;
+	}
+
+	throw Object.assign(new Error('Sesi admin tidak valid.'), { statusCode: 401 });
 }
 
 function buildWhereClause(query = {}, siteWhere = {}) {

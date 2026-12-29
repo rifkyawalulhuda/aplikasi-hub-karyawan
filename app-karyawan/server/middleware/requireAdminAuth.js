@@ -1,4 +1,5 @@
 import prisma from '../lib/prisma.js';
+import { getAdminEmail, getAdminFullName, getAdminNik } from '../lib/adminIdentity.js';
 import { verifyAdminAccessToken } from '../lib/adminSession.js';
 import { assertAdminDeviceAccess } from '../lib/adminDevices.js';
 
@@ -44,9 +45,12 @@ async function requireAdminAuth(req, res, next) {
 		req.admin = {
 			id: admin.id,
 			role: admin.role,
-			employeeId: admin.employeeId,
+			employeeId: admin.employeeId ?? null,
 			siteId: admin.siteId ?? null,
 			employee: admin.employee,
+			fullName: getAdminFullName(admin),
+			email: getAdminEmail(admin),
+			employeeNo: getAdminNik(admin),
 		};
 
 		return next();

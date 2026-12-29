@@ -9,6 +9,7 @@ import { assertWorksheetWithinLimits, assertXlsxArchiveWithinLimits } from '../l
 import { Router } from 'express';
 
 import { handleMfaRouteError, getRequestMeta, requireActorMfa } from '../lib/mfaGuards.js';
+import { getAdminFullName } from '../lib/adminIdentity.js';
 import { sendMfaSecurityNotification } from '../lib/mfaEmail.js';
 import multer from 'multer';
 
@@ -433,6 +434,21 @@ async function validatePayload(payload, currentEmployeeId = null, siteId = null)
 
 	if (duplicate) {
 		throw Object.assign(new Error('Employee No sudah ada.'), { statusCode: 409 });
+	}
+
+	// NIK karyawan tidak boleh bertabrakan dengan identitas Super Admin
+	// mandiri, karena keduanya dipakai sebagai kredensial login.
+	const superAdminNikCollision = await prisma.masterAdmin.findFirst({
+		where: {
+			role: 'super_admin',
+			employeeNo: { equals: employeeNo, mode: 'insensitive' },
+		},
+	});
+
+	if (superAdminNikCollision) {
+		throw Object.assign(new Error('Employee No sudah dipakai akun Super Admin. Gunakan NIK lain.'), {
+			statusCode: 409,
+		});
 	}
 
 	await Promise.all([
@@ -1388,7 +1404,7 @@ router.put(
 					name: existing.fullName,
 					event: 'EMAIL_CHANGE',
 					newEmail: newEmail,
-					actorName: actor?.employee?.fullName || null,
+					actorName: actor ? getAdminFullName(actor) : null,
 				});
 			} catch (notificationError) {
 				console.error('[MFA] Gagal mengirim notifikasi perubahan email admin:', notificationError?.message || notificationError);

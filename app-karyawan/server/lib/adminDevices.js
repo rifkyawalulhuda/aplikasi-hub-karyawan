@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 
 import prisma from './prisma.js';
+import { hasAdminIdentity } from './adminIdentity.js';
 import { createAdminAccessToken, getAdminAuthSecret, mapAdminSession } from './adminSession.js';
 
 const ADMIN_DEVICE_COOKIE = 'hub_admin_device';
@@ -152,7 +153,7 @@ function mapDeviceSession(admin, { accessToken, expiresAt }) {
 }
 
 async function createAdminDeviceSession({ req, res, admin, message, extra = {} }) {
-	if (!admin?.employee) {
+	if (!hasAdminIdentity(admin)) {
 		throw Object.assign(new Error('Data akun admin tidak lengkap.'), { statusCode: 500 });
 	}
 
@@ -187,7 +188,7 @@ async function createAdminDeviceSession({ req, res, admin, message, extra = {} }
 }
 
 async function refreshAdminDeviceSession({ req, res, admin, device, rawToken }) {
-	if (!admin?.employee) {
+	if (!hasAdminIdentity(admin)) {
 		throw Object.assign(new Error('Data akun admin tidak lengkap.'), { statusCode: 500 });
 	}
 

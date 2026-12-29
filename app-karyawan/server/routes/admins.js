@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { getAdminEmail, getAdminFullName, getAdminNik } from '../lib/adminIdentity.js';
 import { computeMfaGraceEndsAt } from '../lib/adminSession.js';
 import { handleMfaRouteError, getRequestMeta, requireActorMfa } from '../lib/mfaGuards.js';
 import { sendMfaSecurityNotification } from '../lib/mfaEmail.js';
@@ -8,8 +9,9 @@ import prisma from '../lib/prisma.js';
 import requireSuperAdmin from '../middleware/requireSuperAdmin.js';
 
 const router = Router();
-const ALLOWED_ROLES = ['super_admin', 'admin', 'user'];
+const CREATABLE_ROLES = new Set(['super_admin', 'admin']);
 const MFA_ROLES = new Set(['admin', 'super_admin']);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function withAsync(handler) {
 	return (req, res, next) => {
@@ -21,13 +23,17 @@ function normalizeString(value = '') {
 	return String(value).trim().replace(/\s+/g, ' ');
 }
 
+function normalizeNik(value = '') {
+	return normalizeString(value).toUpperCase();
+}
+
 function mapAdmin(record) {
 	return {
 		id: record.id,
-		employeeId: record.employeeId,
-		employeeName: record.employee.fullName,
-		employeeNo: record.employee.employeeNo,
-		email: record.employee.email || null,
+		employeeId: record.employeeId ?? null,
+		employeeName: getAdminFullName(record),
+		employeeNo: getAdminNik(record),
+		email: getAdminEmail(record) || null,
 		role: record.role,
 		siteId: record.siteId ?? null,
 		siteName: record.site?.name ?? null,
@@ -35,28 +41,6 @@ function mapAdmin(record) {
 		mfaEnrolledAt: record.mfaEnrolledAt ? record.mfaEnrolledAt.toISOString() : null,
 		mfaRecoveryRequired: Boolean(record.mfaRecoveryRequired),
 		graceEndsAt: computeMfaGraceEndsAt(record),
-	};
-}
-
-function mfaCleanupFields() {
-	return {
-		mfaEnabled: false,
-		mfaSecretEncrypted: null,
-		mfaPendingSecretEncrypted: null,
-		mfaPendingSecretExpiresAt: null,
-		mfaEnrolledAt: null,
-		mfaGraceStartedAt: null,
-		mfaLastUsedTimeStep: null,
-		mfaFailedAttempts: 0,
-		mfaFailedWindowStartedAt: null,
-		mfaLockedUntil: null,
-		mfaRecoveryRequired: false,
-		mfaRecoveryEmailVerifiedAt: null,
-		mfaEmailOtpLastSentAt: null,
-		mfaEmailOtpWindowStartedAt: null,
-		mfaEmailOtpWindowCount: 0,
-		mfaEmailOtpDailyWindowStartedAt: null,
-		mfaEmailOtpDailyCount: 0,
 	};
 }
 
@@ -72,37 +56,94 @@ async function getEmployeeOrThrow(employeeId) {
 	return employee;
 }
 
-async function validatePayload(body, currentId = null) {
-	const employeeId = Number(body.employeeId);
-	const password = normalizeString(body.password);
-	const role = normalizeString(body.role).toLowerCase();
-	const siteId = body.siteId != null ? Number(body.siteId) : null;
+async function assertSuperAdminNikAvailable(employeeNo, currentId = null) {
+	const [adminDuplicate, employeeDuplicate] = await Promise.all([
+		prisma.masterAdmin.findFirst({
+			where: {
+				role: 'super_admin',
+				employeeNo: { equals: employeeNo, mode: 'insensitive' },
+				...(currentId ? { NOT: { id: currentId } } : {}),
+			},
+		}),
+		prisma.employee.findFirst({
+			where: { employeeNo: { equals: employeeNo, mode: 'insensitive' } },
+		}),
+	]);
 
-	if (!Number.isInteger(employeeId)) {
-		throw Object.assign(new Error('Nama wajib dipilih.'), { statusCode: 400 });
+	if (adminDuplicate || employeeDuplicate) {
+		throw Object.assign(
+			new Error('NIK sudah dipakai akun lain. NIK Super Admin harus unik dan tidak boleh sama dengan NIK karyawan.'),
+			{ statusCode: 409 },
+		);
+	}
+}
+
+function validateEmail(email, required = true) {
+	if (!email) {
+		if (required) {
+			throw Object.assign(new Error('Email wajib diisi.'), { statusCode: 400 });
+		}
+		return null;
 	}
 
+	if (!EMAIL_PATTERN.test(email)) {
+		throw Object.assign(new Error('Format email tidak valid.'), { statusCode: 400 });
+	}
+
+	return email;
+}
+
+async function validateSuperAdminPayload(body, currentId = null) {
+	const fullName = normalizeString(body.fullName);
+	const employeeNo = normalizeNik(body.employeeNo);
+	const email = validateEmail(normalizeString(body.email));
+	const password = normalizeString(body.password);
+	const siteId = body.siteId != null ? Number(body.siteId) : null;
+
+	if (!fullName) {
+		throw Object.assign(new Error('Nama wajib diisi.'), { statusCode: 400 });
+	}
+	if (!employeeNo) {
+		throw Object.assign(new Error('NIK wajib diisi.'), { statusCode: 400 });
+	}
+	if (!password && !currentId) {
+		throw Object.assign(new Error('Password wajib diisi.'), { statusCode: 400 });
+	}
+	if (siteId) {
+		throw Object.assign(new Error('Super Admin tidak memiliki site.'), { statusCode: 400 });
+	}
+
+	await assertSuperAdminNikAvailable(employeeNo, currentId);
+
+	return {
+		fullName,
+		employeeNo,
+		email,
+		employeeId: null,
+		role: 'super_admin',
+		siteId: null,
+		...(password ? { password: await hashPassword(password) } : {}),
+	};
+}
+
+async function validateAdminPayload(body, currentId = null) {
+	const employeeId = Number(body.employeeId);
+	const password = normalizeString(body.password);
+	const siteId = body.siteId != null ? Number(body.siteId) : null;
+
+	if (!Number.isInteger(employeeId) || employeeId <= 0) {
+		throw Object.assign(new Error('Nama wajib dipilih.'), { statusCode: 400 });
+	}
+	if (!siteId) {
+		throw Object.assign(new Error('Site wajib dipilih untuk role admin.'), { statusCode: 400 });
+	}
 	if (!password && !currentId) {
 		throw Object.assign(new Error('Password wajib diisi.'), { statusCode: 400 });
 	}
 
-	if (!ALLOWED_ROLES.includes(role)) {
-		throw Object.assign(new Error('Role tidak valid. Hanya super_admin, admin, atau user yang diperbolehkan.'), {
-			statusCode: 400,
-		});
-	}
-
-	// For admin or user roles, siteId is required
-	if ((role === 'admin' || role === 'user') && !siteId) {
-		throw Object.assign(new Error('Site wajib dipilih untuk role yang dipilih.'), { statusCode: 400 });
-	}
-
-	// Validate siteId references a valid MasterSite
-	if (role === 'admin' || role === 'user') {
-		const site = await prisma.masterSite.findUnique({ where: { id: siteId } });
-		if (!site) {
-			throw Object.assign(new Error('Site tidak valid.'), { statusCode: 400 });
-		}
+	const site = await prisma.masterSite.findUnique({ where: { id: siteId } });
+	if (!site) {
+		throw Object.assign(new Error('Site tidak valid.'), { statusCode: 400 });
 	}
 
 	await getEmployeeOrThrow(employeeId);
@@ -120,11 +161,40 @@ async function validatePayload(body, currentId = null) {
 
 	return {
 		employeeId,
+		role: 'admin',
+		siteId,
 		...(password ? { password: await hashPassword(password) } : {}),
-		role,
-		// For super_admin, siteId is always null; for admin/user, use the provided siteId
-		siteId: role === 'super_admin' ? null : siteId,
 	};
+}
+
+async function validatePayload(body, current = null) {
+	const requestedRole = normalizeString(body.role).toLowerCase() || (current ? current.role : '');
+
+	if (!requestedRole) {
+		throw Object.assign(new Error('Role wajib dipilih.'), { statusCode: 400 });
+	}
+	if (current?.role === 'user') {
+		throw Object.assign(new Error('Akun role user hanya dapat dilihat dan tidak dapat diubah.'), { statusCode: 403 });
+	}
+	if (requestedRole === 'user') {
+		throw Object.assign(new Error('Akun role user tidak dapat dibuat dari halaman Master Admin.'), {
+			statusCode: 400,
+		});
+	}
+	if (!CREATABLE_ROLES.has(requestedRole)) {
+		throw Object.assign(new Error('Role tidak valid. Hanya super_admin atau admin yang diperbolehkan.'), {
+			statusCode: 400,
+		});
+	}
+	if (current && requestedRole !== current.role) {
+		throw Object.assign(new Error('Role akun tidak dapat diubah setelah akun dibuat.'), { statusCode: 400 });
+	}
+
+	if (requestedRole === 'super_admin') {
+		return validateSuperAdminPayload(body, current?.id || null);
+	}
+
+	return validateAdminPayload(body, current?.id || null);
 }
 
 router.get(
@@ -247,14 +317,14 @@ router.post(
 				return record;
 			});
 
-			const email = normalizeString(updated.employee?.email || '');
+			const email = normalizeString(getAdminEmail(updated));
 			if (email) {
 				try {
 					await sendMfaSecurityNotification({
 						to: email,
-						name: updated.employee?.fullName || '',
+						name: getAdminFullName(updated),
 						event: 'RESET_BY_SUPERADMIN',
-						actorName: actor?.employee?.fullName || null,
+						actorName: actor ? getAdminFullName(actor) : null,
 					});
 				} catch (error) {
 					console.error('[MFA] Gagal mengirim notifikasi reset:', error?.message || error);
@@ -291,25 +361,18 @@ router.put(
 				return res.status(404).json({ message: 'Master Admin tidak ditemukan.' });
 			}
 
-			const data = await validatePayload(req.body, id);
-
-			// Prevent super_admin from demoting themselves
-			if (existing.id === req.admin.id && existing.role === 'super_admin' && data.role !== 'super_admin') {
-				return res.status(400).json({ message: 'Super Admin tidak dapat menurunkan role diri sendiri.' });
-			}
+			const data = await validatePayload(req.body, existing);
 
 			const siteChanged = existing.siteId !== data.siteId;
-			const employeeChanged = existing.employeeId !== data.employeeId;
-			const roleChanged = existing.role !== data.role;
-			const newRoleIsMfa = MFA_ROLES.has(data.role);
-			const existingRoleIsMfa = MFA_ROLES.has(existing.role);
-			const demotingToUser = roleChanged && data.role === 'user' && existingRoleIsMfa;
-			const promotingToSuperAdmin = roleChanged && data.role === 'super_admin' && existing.role !== 'super_admin';
-			const requiresCertifiedLinkChange = employeeChanged && (newRoleIsMfa || existingRoleIsMfa);
-			const requiresStepUp =
-				requiresCertifiedLinkChange ||
-				(roleChanged && newRoleIsMfa) ||
-				promotingToSuperAdmin;
+			const employeeChanged = (existing.employeeId ?? null) !== (data.employeeId ?? null);
+			const identityChanged =
+				existing.role === 'super_admin' &&
+				(getAdminFullName(existing) !== data.fullName ||
+					normalizeNik(getAdminNik(existing)) !== data.employeeNo ||
+					normalizeString(getAdminEmail(existing)) !== normalizeString(data.email));
+			const emailChanged =
+				existing.role === 'super_admin' && normalizeString(getAdminEmail(existing)) !== normalizeString(data.email);
+			const requiresStepUp = identityChanged || (employeeChanged && MFA_ROLES.has(existing.role));
 
 			const now = new Date();
 			if (requiresStepUp) {
@@ -328,57 +391,29 @@ router.put(
 				}
 			}
 
-			const shouldIncrementToken =
-				!demotingToUser &&
-				(!!data.password ||
-					siteChanged ||
-					employeeChanged ||
-					roleChanged ||
-					(promotingToSuperAdmin && !existing.mfaEnabled));
+			const shouldIncrementToken = Boolean(data.password) || siteChanged || employeeChanged || identityChanged;
 
 			const updateData = {
 				...data,
-				...(demotingToUser ? mfaCleanupFields() : {}),
-				...(promotingToSuperAdmin && !existing.mfaEnabled
-					? { mfaRecoveryRequired: true, mfaGraceStartedAt: null }
-					: {}),
-				...(shouldIncrementToken || demotingToUser ? { tokenVersion: { increment: 1 } } : {}),
+				...(shouldIncrementToken ? { tokenVersion: { increment: 1 } } : {}),
 			};
 
 			const meta = getRequestMeta(req);
-			const newEmployee = employeeChanged ? await getEmployeeOrThrow(data.employeeId) : null;
-			const oldEmail = normalizeString(existing.employee?.email || '');
+			const newEmployee = employeeChanged && data.employeeId ? await getEmployeeOrThrow(data.employeeId) : null;
+			const oldEmail = normalizeString(getAdminEmail(existing));
 			const actor = await prisma.masterAdmin.findUnique({
 				where: { id: req.admin.id },
 				include: { employee: true },
 			});
 
 			const record = await prisma.$transaction(async (tx) => {
-				if (demotingToUser) {
-					await tx.adminMfaBackupCode.deleteMany({ where: { adminId: id } });
-					await tx.adminMfaEmailOtp.deleteMany({ where: { adminId: id } });
-					await tx.adminMfaChallenge.deleteMany({ where: { adminId: id } });
-				}
-
 				const updated = await tx.masterAdmin.update({
 					where: { id },
 					data: updateData,
 					include: { employee: true, site: true },
 				});
 
-				if (roleChanged) {
-					await tx.adminMfaAuditLog.create({
-						data: {
-							actorAdminId: req.admin.id,
-							targetAdminId: id,
-							action: 'ROLE_CHANGE',
-							ipAddress: meta.ipAddress,
-							userAgent: meta.userAgent,
-						},
-					});
-				}
-
-				if (requiresCertifiedLinkChange) {
+				if (identityChanged || (employeeChanged && MFA_ROLES.has(existing.role))) {
 					await tx.adminMfaAuditLog.create({
 						data: {
 							actorAdminId: req.admin.id,
@@ -393,17 +428,17 @@ router.put(
 				return updated;
 			});
 
-			if (requiresCertifiedLinkChange && oldEmail) {
+			if (oldEmail && (emailChanged || (employeeChanged && MFA_ROLES.has(existing.role)))) {
 				try {
 					await sendMfaSecurityNotification({
 						to: oldEmail,
-						name: existing.employee?.fullName || '',
+						name: getAdminFullName(existing),
 						event: 'ADMIN_LINK_CHANGE',
-						newEmail: newEmployee?.email || null,
-						actorName: actor?.employee?.fullName || null,
+						newEmail: data.email || newEmployee?.email || null,
+						actorName: actor ? getAdminFullName(actor) : null,
 					});
 				} catch (error) {
-					console.error('[MFA] Gagal mengirim notifikasi perubahan tautan admin:', error?.message || error);
+					console.error('[MFA] Gagal mengirim notifikasi perubahan identitas admin:', error?.message || error);
 				}
 			}
 
@@ -424,12 +459,29 @@ router.delete(
 			return res.status(400).json({ message: 'ID tidak valid.' });
 		}
 
+		if (id === req.admin.id) {
+			return res.status(400).json({ message: 'Tidak dapat menghapus akun sendiri.' });
+		}
+
 		const existing = await prisma.masterAdmin.findUnique({
 			where: { id },
 		});
 
 		if (!existing) {
 			return res.status(404).json({ message: 'Master Admin tidak ditemukan.' });
+		}
+
+		if (existing.role === 'user') {
+			return res.status(403).json({
+				message: 'Akun role user hanya dapat dilihat dan tidak dapat dihapus dari halaman Master Admin.',
+			});
+		}
+
+		if (existing.role === 'super_admin') {
+			const superAdminCount = await prisma.masterAdmin.count({ where: { role: 'super_admin' } });
+			if (superAdminCount <= 1) {
+				return res.status(400).json({ message: 'Super Admin terakhir tidak dapat dihapus.' });
+			}
 		}
 
 		await prisma.masterAdmin.delete({

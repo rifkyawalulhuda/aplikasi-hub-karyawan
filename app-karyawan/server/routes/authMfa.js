@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { createAdminDeviceSession } from '../lib/adminDevices.js';
+import { getAdminEmail, getAdminFullName } from '../lib/adminIdentity.js';
 import {
 	SETUP_TTL_SECONDS,
 	confirmMfaSetup,
@@ -257,7 +258,7 @@ router.post('/email-otp/request', async (req, res, next) => {
 		}
 
 		// Respons selalu generik, termasuk saat email admin belum diisi.
-		const email = normalizeString(admin.employee?.email || '');
+		const email = normalizeString(getAdminEmail(admin));
 		if (!email) {
 			return res.json({ message: genericMessage });
 		}
@@ -293,7 +294,7 @@ router.post('/email-otp/request', async (req, res, next) => {
 		try {
 			emailResult = await sendMfaOtpEmail({
 				to: email,
-				name: admin.employee?.fullName || '',
+				name: getAdminFullName(admin),
 				code: result.code,
 				expiresInMinutes: Math.round((result.expiresAt.getTime() - now.getTime()) / 60000),
 			});
@@ -378,8 +379,8 @@ router.post('/email-otp/verify', async (req, res, next) => {
 			mode: 'recovery',
 			canSkip: false,
 			graceEndsAt: null,
-			emailReady: Boolean(normalizeString(freshAdmin.employee?.email || '')),
-			emailMasked: maskRecoveryEmail(freshAdmin.employee?.email),
+			emailReady: Boolean(normalizeString(getAdminEmail(freshAdmin))),
+			emailMasked: maskRecoveryEmail(getAdminEmail(freshAdmin)),
 		});
 	} catch (error) {
 		return next(error);
@@ -486,9 +487,9 @@ router.post('/setup/confirm', async (req, res, next) => {
 			try {
 				await sendMfaSecurityNotification({
 					to: result.notifyEmail,
-					name: freshAdmin.employee?.fullName || '',
+					name: getAdminFullName(freshAdmin),
 					event: result.recovery ? 'REENROLL' : 'ENROLL',
-					actorName: freshAdmin.employee?.fullName || null,
+					actorName: getAdminFullName(freshAdmin) || null,
 				});
 			} catch (notificationError) {
 				console.error('[MFA] Gagal mengirim notifikasi aktivasi MFA:', notificationError?.message || notificationError);

@@ -1,9 +1,12 @@
 name: Deploy to Production
 
 on:
-  push:
-    branches:
-      - master
+  # Auto-deploy ke production DINONAKTIFKAN pada 2026-12-29.
+  # Alasan: setiap push ke master langsung ter-deploy tanpa prasyarat env/migrasi,
+  # dan pernah membuat hub-karyawan-api mati total (MFA_ENCRYPTION_KEY belum diset).
+  # Deploy sekarang manual: bash deploy/deploy.sh (dari mesin dev).
+  # Untuk mengaktifkan lagi sementara, jalankan workflow ini manual dari tab Actions.
+  workflow_dispatch:
 
 jobs:
   deploy:

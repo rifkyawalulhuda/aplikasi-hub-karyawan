@@ -15,6 +15,7 @@ import {
 } from './mfaCrypto.js';
 import { formatRetryAfter } from './formatRetryAfter.js';
 import prisma from './prisma.js';
+import { getAdminEmail, getAdminNik } from './adminIdentity.js';
 import { verifyPassword } from './password.js';
 
 const scryptAsync = promisify(crypto.scrypt);
@@ -633,7 +634,7 @@ async function requestEmailOtp({
 			return { ok: false, reason: 'locked', retryAfterSeconds: lockState.retryAfterSeconds };
 		}
 
-		const email = normalizeString(admin.employee?.email || '');
+		const email = normalizeString(getAdminEmail(admin));
 		if (!email) {
 			return { ok: false, reason: 'email_missing', message: 'Email admin belum diisi.' };
 		}
@@ -820,7 +821,7 @@ async function verifyEmailOtp({
 // ─── Setup TOTP (login wizard & halaman Keamanan Akun) ───────────────────────
 
 async function generateMfaSetupData(admin, { mode = 'initial', now = new Date() } = {}) {
-	if (!normalizeString(admin?.employee?.email || '')) {
+	if (!normalizeString(getAdminEmail(admin))) {
 		throw new MfaError('Email admin wajib diisi sebelum mendaftarkan MFA.', {
 			statusCode: 403,
 			code: 'MFA_EMAIL_REQUIRED',
@@ -828,7 +829,7 @@ async function generateMfaSetupData(admin, { mode = 'initial', now = new Date() 
 	}
 
 	const secret = authenticator.generateSecret();
-	const labelBase = admin.employee?.employeeNo ? `${admin.employee.employeeNo}` : String(admin.id);
+	const labelBase = getAdminNik(admin) ? `${getAdminNik(admin)}` : String(admin.id);
 	const otpauthUri = authenticator.keyuri(labelBase, 'Hub Karyawan Admin', secret);
 	const qrDataUrl = await QRCode.toDataURL(otpauthUri);
 
@@ -961,7 +962,7 @@ async function confirmMfaSetup({
 				admin: updated,
 				backupCodes,
 				recovery,
-				notifyEmail: normalizeString(updated.employee?.email || '') || null,
+				notifyEmail: normalizeString(getAdminEmail(updated)) || null,
 			};
 		});
 		return result;
@@ -1070,7 +1071,7 @@ async function confirmAccountMfaSetup({ adminId, code, ipAddress = null, userAge
 			admin: updated,
 			backupCodes,
 			wasEnabled,
-			notifyEmail: normalizeString(updated.employee?.email || '') || null,
+			notifyEmail: normalizeString(getAdminEmail(updated)) || null,
 		};
 	});
 }

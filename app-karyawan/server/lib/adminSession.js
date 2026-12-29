@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 
+import { getAdminEmail, getAdminFullName, getAdminNik } from './adminIdentity.js';
+
 const DEFAULT_ADMIN_SECRET = 'dev-admin-auth-secret';
 const TOKEN_TTL_SECONDS = 60 * 60 * 12;
 const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
@@ -116,7 +118,7 @@ function verifyAdminAccessToken(token) {
 		throw Object.assign(new Error('Token tidak valid.'), { statusCode: 401 });
 	}
 
-	if (payload.type !== 'admin-access' || payload.scope !== 'admin-access' || !payload.sub || !payload.employeeId) {
+	if (payload.type !== 'admin-access' || payload.scope !== 'admin-access' || !payload.sub) {
 		throw Object.assign(new Error('Token tidak valid.'), { statusCode: 401 });
 	}
 
@@ -135,12 +137,12 @@ function mapAdminSession(record) {
 	return {
 		id: record.id,
 		role: record.role,
-		employeeId: record.employeeId,
-		name: record.employee.fullName,
-		nik: record.employee.employeeNo,
+		employeeId: record.employeeId ?? null,
+		name: getAdminFullName(record),
+		nik: getAdminNik(record),
 		siteId: record.siteId,
 		siteName: record.site?.name,
-		email: record.employee.email || null,
+		email: getAdminEmail(record) || null,
 		mfaEnabled: Boolean(record.mfaEnabled),
 		mfaGraceEndsAt: computeMfaGraceEndsAt(record),
 	};

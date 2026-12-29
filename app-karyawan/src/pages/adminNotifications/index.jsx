@@ -287,7 +287,7 @@ function AdminNotificationsPage() {
 
 	const loadData = useCallback(
 		async ({ silent = false, nextPage = page } = {}) => {
-			if (!user?.employeeId) {
+			if (!user?.employeeId && user?.role !== 'super_admin') {
 				return;
 			}
 

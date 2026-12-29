@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { createAdminDeviceSession } from '../lib/adminDevices.js';
+import { getAdminEmail } from '../lib/adminIdentity.js';
 import {
 	CHALLENGE_TTL_SECONDS,
 	SETUP_TTL_SECONDS,
@@ -59,20 +59,39 @@ router.post('/login', async (req, res, next) => {
 			return res.status(400).json({ message: 'Password wajib diisi.' });
 		}
 
-		const admin = await prisma.masterAdmin.findFirst({
+		const include = {
+			employee: true,
+			site: true,
+		};
+
+		// Super Admin memakai NIK milik akunnya sendiri. Admin biasa memakai
+		// NIK karyawan yang tertaut. Keduanya diperiksa terpisah agar NIK yang
+		// sama tidak pernah mencampur identitas akun.
+		let admin = await prisma.masterAdmin.findFirst({
 			where: {
-				employee: {
-					employeeNo: {
-						equals: nik,
-						mode: 'insensitive',
-					},
+				role: 'super_admin',
+				employeeNo: {
+					equals: nik,
+					mode: 'insensitive',
 				},
 			},
-			include: {
-				employee: true,
-				site: true,
-			},
+			include,
 		});
+
+		if (!admin) {
+			admin = await prisma.masterAdmin.findFirst({
+				where: {
+					role: 'admin',
+					employee: {
+						employeeNo: {
+							equals: nik,
+							mode: 'insensitive',
+						},
+					},
+				},
+				include,
+			});
+		}
 
 		if (!admin || !(await verifyPassword(password, admin.password))) {
 			return res.status(401).json({ message: 'NIK atau password tidak valid.' });
@@ -87,20 +106,11 @@ router.post('/login', async (req, res, next) => {
 			});
 		}
 
-		// Role user (read-only) tidak memakai MFA. Perangkat tetap ditandai
-		// tepercaya agar sesi berlanjut tanpa logout otomatis.
+		// Role user hanya memakai Portal Karyawan (PWA), bukan Portal Admin.
 		if (!isMfaRole(admin.role)) {
-			// Sesi perangkat baru hanya dibuat setelah password terbukti benar;
-			// OTP tidak diminta untuk role user sesuai kontrak MFA.
-			setNoStore(res);
-			return res.json(
-				await createAdminDeviceSession({
-					req,
-					res,
-					admin,
-					message: 'Login berhasil.',
-				}),
-			);
+			return res.status(403).json({
+				message: 'Akun ini tidak dapat login ke Portal Admin. Silakan gunakan Portal Karyawan (PWA).',
+			});
 		}
 
 		const now = new Date();
@@ -137,8 +147,8 @@ router.post('/login', async (req, res, next) => {
 				expiresAt: challenge.expiresAt.toISOString(),
 				mode: 'recovery',
 				emailVerified: true,
-				emailReady: Boolean(normalizeString(admin.employee?.email || '')),
-				emailMasked: maskRecoveryEmail(admin.employee?.email || ''),
+				emailReady: Boolean(normalizeString(getAdminEmail(admin))),
+				emailMasked: maskRecoveryEmail(getAdminEmail(admin)),
 				canSkip: false,
 				graceEndsAt: null,
 			});
@@ -153,7 +163,7 @@ router.post('/login', async (req, res, next) => {
 			});
 			const challengeToken = createMfaChallengeToken(admin, challenge, now);
 
-			const recoveryEmail = normalizeString(admin.employee?.email || '');
+			const recoveryEmail = normalizeString(getAdminEmail(admin));
 			return res.json({
 				mfaRequired: true,
 				challengeToken,
@@ -163,7 +173,7 @@ router.post('/login', async (req, res, next) => {
 			});
 		}
 
-		const emailReady = Boolean(String(admin.employee?.email || '').trim());
+		const emailReady = Boolean(String(getAdminEmail(admin)).trim());
 		// Login selalu menawarkan pendaftaran awal. Jalur setup_recovery dengan
 		// email sudah terverifikasi ditangani di atas sebelum cabang TOTP.
 		let setupAdmin = admin;

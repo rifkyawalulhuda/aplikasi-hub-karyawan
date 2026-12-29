@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { getAdminFullName, getAdminNik } from '../lib/adminIdentity.js';
 import prisma from '../lib/prisma.js';
 import { buildRelationSiteWhere, buildSiteWhere } from '../lib/siteScope.js';
 import requireSiteIsolation from '../middleware/requireSiteIsolation.js';
@@ -117,12 +118,16 @@ router.get(
 					...adminSiteFilter,
 					OR: [
 						{ role: containsQuery },
+						{ fullName: containsQuery },
+						{ employeeNo: containsQuery },
+						{ email: containsQuery },
 						{ employee: { is: { fullName: containsQuery } } },
 						{ employee: { is: { employeeNo: containsQuery } } },
 					],
 				},
 				include: {
 					employee: { include: { site: true } },
+					site: true,
 				},
 				orderBy: { id: 'desc' },
 				take: RESULT_LIMIT,
@@ -359,11 +364,11 @@ router.get(
 				mapGlobalSearchItem({
 					id: item.id,
 					group: 'Master Admin',
-					title: item.employee.fullName,
+					title: getAdminFullName(item),
 					subtitle: req.isSuperAdmin
-						? `${item.employee.site?.name || '-'} | ${item.employee.employeeNo} | Role: ${item.role}`
-						: `${item.employee.employeeNo} | Role: ${item.role}`,
-					href: buildSearchHref('/data-master/master-data-karyawan/admins', query),
+						? `${item.site?.name || item.employee?.site?.name || '-'} | ${getAdminNik(item)} | Role: ${item.role}`
+						: `${getAdminNik(item)} | Role: ${item.role}`,
+					href: buildSearchHref('/data-master/administrasi-akses/master-admin', query),
 				}),
 			),
 			...employees.map((item) =>

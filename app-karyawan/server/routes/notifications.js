@@ -57,14 +57,33 @@ function normalizeString(value = '') {
 	return String(value).trim();
 }
 
-function resolveEmployeeId(req) {
-	const candidate = Number(req.admin?.employeeId);
+function resolveReadStateActor(req) {
+	const adminId = Number(req.admin?.id);
+	const employeeId = Number(req.admin?.employeeId);
 
-	if (!Number.isInteger(candidate)) {
+	if (!Number.isInteger(adminId)) {
 		throw Object.assign(new Error('Sesi admin tidak valid.'), { statusCode: 401 });
 	}
 
-	return candidate;
+	// Super Admin mandiri menyimpan status baca per akun admin. Admin biasa
+	// tetap memakai employeeId agar status baca lama tidak berubah.
+	if (req.admin?.role === 'super_admin') {
+		return { adminId, employeeId: null };
+	}
+
+	if (!Number.isInteger(employeeId)) {
+		throw Object.assign(new Error('Sesi admin tidak valid.'), { statusCode: 401 });
+	}
+
+	return { adminId: null, employeeId };
+}
+
+function readStateActorWhere(actor) {
+	return actor.employeeId != null ? { employeeId: actor.employeeId } : { adminId: actor.adminId };
+}
+
+function readStateActorFields(actor) {
+	return actor.employeeId != null ? { employeeId: actor.employeeId } : { adminId: actor.adminId };
 }
 
 function toDateOnlyComparable(value) {
@@ -630,14 +649,14 @@ async function syncNotificationRecords(liveItems = [], siteContext = {}) {
 	return uniqueItems;
 }
 
-async function attachReadState(employeeId, items) {
+async function attachReadState(actor, items) {
 	if (!items.length) {
 		return [];
 	}
 
 	const reads = await prisma.adminNotificationReadState.findMany({
 		where: {
-			employeeId,
+			...readStateActorWhere(actor),
 			notificationId: {
 				in: items.map((item) => item.id),
 			},
@@ -658,7 +677,7 @@ async function attachReadState(employeeId, items) {
 	);
 }
 
-async function attachHistoryReadState(employeeId, records) {
+async function attachHistoryReadState(actor, records) {
 	if (!records.length) {
 		return [];
 	}
@@ -666,7 +685,7 @@ async function attachHistoryReadState(employeeId, records) {
 	const notificationIds = records.map((record) => record.notificationId);
 	const reads = await prisma.adminNotificationReadState.findMany({
 		where: {
-			employeeId,
+			...readStateActorWhere(actor),
 			notificationId: {
 				in: notificationIds,
 			},
@@ -699,7 +718,7 @@ async function attachHistoryReadState(employeeId, records) {
 	);
 }
 
-async function markNotificationsRead(employeeId, notificationIds = []) {
+async function markNotificationsRead(actor, notificationIds = []) {
 	const uniqueNotificationIds = [...new Set(notificationIds.map((value) => normalizeString(value)).filter(Boolean))];
 
 	if (!uniqueNotificationIds.length) {
@@ -708,7 +727,7 @@ async function markNotificationsRead(employeeId, notificationIds = []) {
 
 	await prisma.adminNotificationReadState.createMany({
 		data: uniqueNotificationIds.map((notificationId) => ({
-			employeeId,
+			...readStateActorFields(actor),
 			notificationId,
 			readAt: new Date(),
 		})),
@@ -829,7 +848,7 @@ async function filterNotificationIdsBySite(notificationIds, siteId) {
 	return results.filter(Boolean);
 }
 
-async function resolveNotificationIdsForMarkAll(employeeId, notificationIds = [], siteContext = {}) {
+async function resolveNotificationIdsForMarkAll(actor, notificationIds = [], siteContext = {}) {
 	const uniqueNotificationIds = [...new Set(notificationIds.map((value) => normalizeString(value)).filter(Boolean))];
 
 	if (uniqueNotificationIds.length) {
@@ -847,7 +866,7 @@ async function resolveNotificationIdsForMarkAll(employeeId, notificationIds = []
 		}),
 		prisma.adminNotificationReadState.findMany({
 			where: {
-				employeeId,
+				...readStateActorWhere(actor),
 			},
 			select: {
 				notificationId: true,
@@ -859,7 +878,7 @@ async function resolveNotificationIdsForMarkAll(employeeId, notificationIds = []
 	return records.map((item) => item.notificationId).filter((notificationId) => !readSet.has(notificationId));
 }
 
-async function buildHistoryResponse(employeeId, query, siteContext = {}) {
+async function buildHistoryResponse(actor, query, siteContext = {}) {
 	await syncNotificationRecords(await buildLiveNotifications(siteContext), siteContext);
 
 	const page = parsePositiveInt(query.page, 1);
@@ -915,7 +934,7 @@ async function buildHistoryResponse(employeeId, query, siteContext = {}) {
 		}),
 	]);
 
-	const itemsWithReadState = await attachHistoryReadState(employeeId, records);
+	const itemsWithReadState = await attachHistoryReadState(actor, records);
 	const readFilteredItems = itemsWithReadState.filter((item) => {
 		if (readStatus === 'unread') {
 			return !item.isRead;
@@ -961,10 +980,10 @@ router.get('/', async (req, res, next) => {
 			return res.json({ totalCount: 0, unreadCount: 0, items: [] });
 		}
 
-		const employeeId = resolveEmployeeId(req);
+		const actor = resolveReadStateActor(req);
 		const limit = parsePositiveInt(req.query.limit, MAX_NOTIFICATION_ITEMS, MAX_NOTIFICATION_ITEMS);
 		const syncedItems = await syncNotificationRecords(await buildLiveNotifications(siteContext), siteContext);
-		const items = await attachReadState(employeeId, syncedItems);
+		const items = await attachReadState(actor, syncedItems);
 		const sortedItems = items.sort(compareNotifications);
 
 		return res.json({
@@ -997,8 +1016,8 @@ router.get('/history', async (req, res, next) => {
 			});
 		}
 
-		const employeeId = resolveEmployeeId(req);
-		const response = await buildHistoryResponse(employeeId, req.query, siteContext);
+		const actor = resolveReadStateActor(req);
+		const response = await buildHistoryResponse(actor, req.query, siteContext);
 		return res.json(response);
 	} catch (error) {
 		return next(error);
@@ -1013,7 +1032,7 @@ router.post('/read', async (req, res, next) => {
 			return res.status(403).json({ message: 'Akses ditolak. Admin belum memiliki site yang ditugaskan.' });
 		}
 
-		const employeeId = resolveEmployeeId(req);
+		const actor = resolveReadStateActor(req);
 		const notificationId = normalizeString(req.body?.notificationId);
 
 		if (!notificationId) {
@@ -1028,7 +1047,7 @@ router.post('/read', async (req, res, next) => {
 			}
 		}
 
-		await markNotificationsRead(employeeId, [notificationId]);
+		await markNotificationsRead(actor, [notificationId]);
 		return res.status(204).send();
 	} catch (error) {
 		return next(error);
@@ -1043,19 +1062,19 @@ router.post('/read-all', async (req, res, next) => {
 			return res.status(403).json({ message: 'Akses ditolak. Admin belum memiliki site yang ditugaskan.' });
 		}
 
-		const employeeId = resolveEmployeeId(req);
+		const actor = resolveReadStateActor(req);
 		const notificationIds = Array.isArray(req.body?.notificationIds) ? req.body.notificationIds : [];
 		const resolvedNotificationIds = await resolveNotificationIdsForMarkAll(
-			employeeId,
+			actor,
 			notificationIds,
 			siteContext,
 		);
 
 		if (!siteContext.isSuperAdmin && resolvedNotificationIds.length) {
 			const validIds = await filterNotificationIdsBySite(resolvedNotificationIds, siteContext.siteId);
-			await markNotificationsRead(employeeId, validIds);
+			await markNotificationsRead(actor, validIds);
 		} else {
-			await markNotificationsRead(employeeId, resolvedNotificationIds);
+			await markNotificationsRead(actor, resolvedNotificationIds);
 		}
 
 		return res.status(204).send();

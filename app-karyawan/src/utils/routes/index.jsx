@@ -145,7 +145,11 @@ function Router() {
 								path="data-master/master-data-karyawan/employees"
 								element={<MasterDataKaryawanCombinedPage />}
 							/>
-							<Route path="data-master/master-data-karyawan/admins" element={<AdminsPage />} />
+							<Route path="data-master/administrasi-akses/master-admin" element={<AdminsPage />} />
+							<Route
+								path="data-master/master-data-karyawan/admins"
+								element={<Navigate to="/data-master/administrasi-akses/master-admin" replace />}
+							/>
 							<Route
 								path="data-master/master-data-karyawan/sites"
 								element={<MasterDataKaryawanCombinedPage />}

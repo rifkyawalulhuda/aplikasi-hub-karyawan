@@ -81,7 +81,7 @@ function AdminsPage() {
 			return true;
 		}
 
-		const searchableValues = [row.id, row.employeeName, row.employeeNo, row.role];
+		const searchableValues = [row.id, row.employeeName, row.employeeNo, row.email, row.role];
 
 		return searchableValues.some((value) =>
 			String(value || '')
@@ -129,12 +129,23 @@ function AdminsPage() {
 		setSubmitting(true);
 
 		try {
-			const payload = {
-				employeeId: Number(values.employeeId),
-				password: values.password,
-				role: values.role,
-				siteId: values.siteId ? Number(values.siteId) : null,
-			};
+			const payload =
+				values.role === 'super_admin'
+					? {
+							fullName: values.fullName,
+							employeeNo: values.employeeNo,
+							email: values.email,
+							employeeId: null,
+							password: values.password,
+							role: values.role,
+							siteId: null,
+					  }
+					: {
+							employeeId: Number(values.employeeId),
+							password: values.password,
+							role: values.role,
+							siteId: values.siteId ? Number(values.siteId) : null,
+					  };
 			if (values.mfaVerificationCode) {
 				payload.mfaMethod = values.mfaMethod;
 				payload.mfaVerificationCode = values.mfaVerificationCode;
@@ -199,14 +210,14 @@ function AdminsPage() {
 					<Link underline="hover" href="#!">
 						Data Master
 					</Link>
-					<Typography color="text.tertiary">Master Data Karyawan</Typography>
+					<Typography color="text.tertiary">Administrasi &amp; Akses</Typography>
 					<Typography color="text.tertiary">Master Admin</Typography>
 				</Breadcrumbs>
 			</PageHeader>
 			<Card sx={{ minHeight: '60vh', p: 3 }}>
 				<CardHeader
 					title="Master Admin"
-					subtitle="Kelola daftar admin dan user aplikasi yang terhubung ke data master karyawan."
+					subtitle="Kelola akun Super Admin mandiri serta admin yang terhubung ke data master karyawan. Akun role user hanya ditampilkan."
 					size="small"
 					sx={{ mb: 2.5, alignItems: 'flex-start', gap: 1.5 }}
 				>

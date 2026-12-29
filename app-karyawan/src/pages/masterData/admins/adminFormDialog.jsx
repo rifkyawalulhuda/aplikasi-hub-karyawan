@@ -19,17 +19,18 @@ import FormInput from '@/components/formInput';
 const ROLE_OPTIONS = [
 	{ value: 'super_admin', label: 'super_admin' },
 	{ value: 'admin', label: 'admin' },
-	{ value: 'user', label: 'user' },
 ];
 
-const MFA_ROLES = new Set(['admin', 'super_admin']);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function toDefaultValues(initialValue) {
 	return {
 		employeeId: initialValue?.employeeId || '',
+		fullName: initialValue?.employeeName || '',
 		employeeNo: initialValue?.employeeNo || '',
+		email: initialValue?.email || '',
 		password: '',
-		role: initialValue?.role || 'user',
+		role: initialValue?.role || 'admin',
 		siteId: initialValue?.siteId || '',
 		mfaMethod: 'totp',
 		mfaVerificationCode: '',
@@ -54,17 +55,28 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 	const selectedRole = watch('role');
 	const mfaMethod = watch('mfaMethod');
 	const mfaVerificationCode = watch('mfaVerificationCode');
-	const showSiteField = selectedRole === 'admin' || selectedRole === 'user';
+	const isSuperAdmin = selectedRole === 'super_admin';
 	const selectedEmployee = employeeOptions.find((item) => item.id === Number(selectedEmployeeId)) || null;
 	const requiresMfa =
 		isEditMode &&
-		(Boolean(dirtyFields.employeeId) || selectedRole !== (initialValue?.role || 'user')) &&
-		(MFA_ROLES.has(initialValue?.role) || MFA_ROLES.has(selectedRole));
+		(isSuperAdmin
+			? Boolean(dirtyFields.fullName || dirtyFields.employeeNo || dirtyFields.email)
+			: Boolean(dirtyFields.employeeId));
 
 	useEffect(() => {
 		reset(toDefaultValues(initialValue));
 		setMfaError('');
 	}, [initialValue, open, reset]);
+
+	useEffect(() => {
+		if (isSuperAdmin) {
+			if (!isEditMode) {
+				setValue('employeeNo', '');
+			}
+			return;
+		}
+		setValue('employeeNo', selectedEmployee?.employeeNo || '');
+	}, [selectedEmployee, isSuperAdmin, isEditMode, setValue]);
 
 	const handleValidSubmit = handleSubmit((values) => {
 		if (requiresMfa) {
@@ -85,10 +97,6 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 		onSubmit(values);
 	});
 
-	useEffect(() => {
-		setValue('employeeNo', selectedEmployee?.employeeNo || '');
-	}, [selectedEmployee, setValue]);
-
 	return (
 		<Dialog open={open} onClose={loading ? undefined : onClose} fullWidth maxWidth="sm">
 			<DialogTitle>{isEditMode ? 'Edit Master Admin' : 'Tambah Master Admin'}</DialogTitle>
@@ -102,28 +110,40 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 					onSubmit={handleValidSubmit}
 				>
 					<Grid item xs={12} md={6}>
-						<Controller
-							name="employeeId"
-							control={control}
-							rules={{ required: 'Nama wajib dipilih.' }}
-							render={({ field }) => (
-								<Autocomplete
-									options={employeeOptions}
-									getOptionLabel={(option) => option.fullName || ''}
-									isOptionEqualToValue={(option, value) => option.id === value.id}
-									value={employeeOptions.find((item) => item.id === Number(field.value)) || null}
-									onChange={(_, option) => field.onChange(option?.id || '')}
-									renderInput={(params) => (
-										<TextField
-											{...params}
-											label="Nama"
-											error={!!errors.employeeId}
-											helperText={errors.employeeId ? errors.employeeId.message : ' '}
-										/>
-									)}
-								/>
-							)}
-						/>
+						{isSuperAdmin ? (
+							<FormInput
+								name="fullName"
+								label="Nama"
+								control={control}
+								errors={errors}
+								dirtyFields={dirtyFields}
+								rules={{ required: 'Nama wajib diisi.' }}
+								fullWidth
+							/>
+						) : (
+							<Controller
+								name="employeeId"
+								control={control}
+								rules={{ required: 'Nama wajib dipilih.' }}
+								render={({ field }) => (
+									<Autocomplete
+										options={employeeOptions}
+										getOptionLabel={(option) => option.fullName || ''}
+										isOptionEqualToValue={(option, value) => option.id === value.id}
+										value={employeeOptions.find((item) => item.id === Number(field.value)) || null}
+										onChange={(_, option) => field.onChange(option?.id || '')}
+										renderInput={(params) => (
+											<TextField
+												{...params}
+												label="Nama"
+												error={!!errors.employeeId}
+												helperText={errors.employeeId ? errors.employeeId.message : ' '}
+											/>
+										)}
+									/>
+								)}
+							/>
+						)}
 					</Grid>
 					<Grid item xs={12} md={6}>
 						<FormInput
@@ -132,10 +152,31 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 							control={control}
 							errors={errors}
 							dirtyFields={dirtyFields}
+							rules={{ required: isSuperAdmin ? 'NIK wajib diisi.' : false }}
 							fullWidth
-							disabled
+							disabled={!isSuperAdmin}
 						/>
 					</Grid>
+					{isSuperAdmin && (
+						<Grid item xs={12} md={6}>
+							<FormInput
+								name="email"
+								label="Email"
+								type="email"
+								control={control}
+								errors={errors}
+								dirtyFields={dirtyFields}
+								rules={{
+									required: 'Email wajib diisi.',
+									pattern: {
+										value: EMAIL_PATTERN,
+										message: 'Format email tidak valid.',
+									},
+								}}
+								fullWidth
+							/>
+						</Grid>
+					)}
 					<Grid item xs={12} md={6}>
 						<FormInput
 							name="password"
@@ -158,6 +199,7 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 							rules={{ required: 'Role wajib dipilih.' }}
 							fullWidth
 							select
+							disabled={isEditMode}
 						>
 							{ROLE_OPTIONS.map((option) => (
 								<MenuItem key={option.value} value={option.value}>
@@ -166,7 +208,7 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 							))}
 						</FormInput>
 					</Grid>
-					{showSiteField && (
+					{!isSuperAdmin && (
 						<Grid item xs={12} md={6}>
 							<FormInput
 								name="siteId"
@@ -174,7 +216,7 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 								control={control}
 								errors={errors}
 								dirtyFields={dirtyFields}
-								rules={{ required: 'Site wajib dipilih untuk role yang dipilih.' }}
+								rules={{ required: 'Site wajib dipilih untuk role admin.' }}
 								fullWidth
 								select
 							>
@@ -190,8 +232,8 @@ function AdminFormDialog({ open, loading, initialValue, employeeOptions, siteOpt
 						<Grid item xs={12}>
 							<Stack spacing={1.5}>
 								<Alert severity="info">
-									Perubahan role atau data karyawan tertaut untuk akun admin/super admin memerlukan
-									verifikasi MFA milik Anda.
+									Perubahan NIK, nama, email, atau karyawan tertaut untuk akun admin/super admin
+									memerlukan verifikasi MFA milik Anda.
 								</Alert>
 								<MfaCodeFields
 									method={mfaMethod}

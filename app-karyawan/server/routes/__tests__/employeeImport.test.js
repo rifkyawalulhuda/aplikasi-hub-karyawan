@@ -16,6 +16,7 @@ vi.mock('../../lib/prisma.js', () => ({
 		jobRole: { findFirst: vi.fn(), findUnique: vi.fn() },
 		jobLevel: { findFirst: vi.fn(), findUnique: vi.fn() },
 		employee: { findFirst: vi.fn(), create: vi.fn(), findUnique: vi.fn() },
+		masterAdmin: { findFirst: vi.fn() },
 		$transaction: vi.fn(),
 	},
 }));

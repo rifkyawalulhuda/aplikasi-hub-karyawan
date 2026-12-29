@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { createAdminDeviceSession } from '../lib/adminDevices.js';
+import { getAdminEmail, getAdminFullName } from '../lib/adminIdentity.js';
 import {
 	confirmAccountMfaSetup,
 	generateMfaSetupData,
@@ -106,7 +107,7 @@ router.get('/mfa', async (req, res, next) => {
 		return res.json({
 			mfaEnabled: Boolean(admin.mfaEnabled),
 			mfaEnrolledAt: admin.mfaEnrolledAt ? admin.mfaEnrolledAt.toISOString() : null,
-			emailMasked: maskEmail(admin.employee?.email),
+			emailMasked: maskEmail(getAdminEmail(admin)),
 			backupCodesRemaining,
 			graceEndsAt: getGraceEndsAt(admin)?.toISOString() || null,
 			mfaGraceStartedAt: admin.mfaGraceStartedAt ? admin.mfaGraceStartedAt.toISOString() : null,
@@ -224,9 +225,9 @@ router.post('/mfa/setup/confirm', async (req, res, next) => {
 			try {
 				await sendMfaSecurityNotification({
 					to: result.notifyEmail,
-					name: result.admin.employee?.fullName || '',
+					name: getAdminFullName(result.admin),
 					event: result.wasEnabled ? 'REENROLL' : 'ENROLL',
-					actorName: result.admin.employee?.fullName || null,
+					actorName: getAdminFullName(result.admin) || null,
 				});
 			} catch (notificationError) {
 				console.error('[MFA] Gagal mengirim notifikasi aktivasi MFA:', notificationError?.message || notificationError);

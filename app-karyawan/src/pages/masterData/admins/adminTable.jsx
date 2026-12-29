@@ -12,17 +12,6 @@ import EnhancedTable, { createRowNumberColumn } from '@/components/dataTable';
 import { formatGraceDate } from '@/utils/mfa';
 
 function AdminTable({ rows, onEdit, onDelete, onResetMfa, canResetMfa = false, currentAdminId = null }) {
-	if (rows.length === 0) {
-		return (
-			<Stack py={8} alignItems="center" spacing={1}>
-				<Typography variant="h6">Belum ada data master admin</Typography>
-				<Typography variant="body2" color="text.secondary">
-					Tambahkan master admin pertama dari form input.
-				</Typography>
-			</Stack>
-		);
-	}
-
 	const columns = useMemo(
 		() => [
 			createRowNumberColumn(),
@@ -32,7 +21,16 @@ function AdminTable({ rows, onEdit, onDelete, onResetMfa, canResetMfa = false, c
 				field: 'role',
 				headerName: 'ROLE',
 				minWidth: 120,
-				renderCell: (params) => String(params.value || '').toLowerCase(),
+				renderCell: (params) => {
+					const role = String(params.value || '').toLowerCase();
+					if (role === 'super_admin') {
+						return <Chip size="small" color="primary" label="super_admin" />;
+					}
+					if (role === 'admin') {
+						return <Chip size="small" color="info" variant="outlined" label="admin" />;
+					}
+					return <Chip size="small" color="default" variant="outlined" label={role || '-'} />;
+				},
 			},
 			{
 				field: 'email',
@@ -84,7 +82,23 @@ function AdminTable({ rows, onEdit, onDelete, onResetMfa, canResetMfa = false, c
 		[],
 	);
 
+	if (rows.length === 0) {
+		return (
+			<Stack py={8} alignItems="center" spacing={1}>
+				<Typography variant="h6">Belum ada data master admin</Typography>
+				<Typography variant="body2" color="text.secondary">
+					Tambahkan master admin pertama dari form input.
+				</Typography>
+			</Stack>
+		);
+	}
+
 	const getActions = (row) => {
+		// Role user adalah akun lama yang hanya boleh dilihat.
+		if (row?.role === 'user') {
+			return [];
+		}
+
 		const actions = [
 			{
 				key: 'edit',
@@ -107,12 +121,14 @@ function AdminTable({ rows, onEdit, onDelete, onResetMfa, canResetMfa = false, c
 				onClick: onResetMfa,
 			});
 		}
-		actions.push({
-			key: 'delete',
-			label: 'Hapus',
-			icon: <DeleteOutlineOutlinedIcon fontSize="small" color="error" />,
-			onClick: onDelete,
-		});
+		if (row?.id !== currentAdminId) {
+			actions.push({
+				key: 'delete',
+				label: 'Hapus',
+				icon: <DeleteOutlineOutlinedIcon fontSize="small" color="error" />,
+				onClick: onDelete,
+			});
+		}
 		return actions;
 	};
 

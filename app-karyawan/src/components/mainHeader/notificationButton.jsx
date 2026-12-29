@@ -158,7 +158,7 @@ function NotificationsButton() {
 
 	const loadNotifications = useCallback(
 		async ({ silent = false } = {}) => {
-			if (!user?.employeeId) {
+			if (!user?.employeeId && user?.role !== 'super_admin') {
 				setItems([]);
 				setTotalCount(0);
 				setUnreadCount(0);
@@ -247,7 +247,7 @@ function NotificationsButton() {
 	);
 
 	const handleMarkAll = useCallback(async () => {
-		if (!user?.employeeId || !unreadCount) {
+		if ((!user?.employeeId && user?.role !== 'super_admin') || !unreadCount) {
 			return;
 		}
 
