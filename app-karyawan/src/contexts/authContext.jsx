@@ -44,7 +44,9 @@ function AuthProvider({ children }) {
 				const session = await refreshAdminSession();
 				if (cancelled) return;
 
-				if (session?.accessToken && session?.user) {
+				// refreshAdminSession() mengembalikan sesi yang sudah diratakan
+				// ({ ...user, accessToken, expiresAt }), jadi jangan cek `.user`.
+				if (session?.accessToken) {
 					writeStoredAdminSession(session);
 					setUser(session);
 					setAuthStatus('authenticated');
