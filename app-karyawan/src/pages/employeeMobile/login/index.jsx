@@ -22,6 +22,7 @@ import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined';
 import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
 
 import { useEmployeeAuth } from '@/contexts/employeeAuthContext';
+import FlashMessageToast from '@/components/snackbar/flashMessageToast';
 import { employeeAuthRequest } from '@/services/employeeApi';
 
 function EmployeeLoginPage() {
@@ -124,6 +125,7 @@ function EmployeeLoginPage() {
 				boxShadow: (theme) => theme.palette.employeeSurface.shadowMedium,
 			}}
 		>
+			<FlashMessageToast />
 			{/* Header band */}
 			<Box
 				sx={{

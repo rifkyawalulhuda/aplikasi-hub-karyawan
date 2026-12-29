@@ -1,9 +1,8 @@
-const DEFAULT_API_BASE_URL = '/api';
-const ADMIN_AUTH_STORAGE_KEY = 'hub-karyawan-auth';
+import getApiBaseUrl from './apiConfig';
+import { getStoredAdminAccessToken } from './adminAuthStorage';
+import { expireAdminSession, persistRefreshedAdminSession, refreshAdminSession } from './adminSessionService';
 
-export function getApiBaseUrl() {
-	return import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL;
-}
+export { getApiBaseUrl };
 
 function buildRequestError({ status, data, responseText }) {
 	const fallbackMessage = responseText
@@ -37,27 +36,14 @@ function getDownloadFileName(contentDisposition, fallbackFileName = 'download.xl
 	return fallbackFileName;
 }
 
-function readStoredAdminAccessToken() {
-	if (typeof window === 'undefined') {
-		return null;
-	}
-
-	try {
-		const storedValue = window.localStorage.getItem(ADMIN_AUTH_STORAGE_KEY);
-		const session = storedValue ? JSON.parse(storedValue) : null;
-
-		return session?.accessToken || null;
-	} catch {
-		return null;
-	}
-}
-
 function shouldAttachAdminAuth(path) {
 	const normalizedPath = String(path || '');
 
 	return (
 		!normalizedPath.includes('/auth/login') &&
 		!normalizedPath.includes('/auth/mfa') &&
+		!normalizedPath.includes('/auth/session') &&
+		!normalizedPath.includes('/auth/logout') &&
 		!normalizedPath.includes('/employee-auth') &&
 		!normalizedPath.includes('/employee-me')
 	);
@@ -73,7 +59,7 @@ function buildHeaders(path, options = {}) {
 				'Content-Type': 'application/json',
 				...(options.headers || {}),
 		  };
-	const adminAccessToken = shouldAttachAdminAuth(path) ? readStoredAdminAccessToken() : null;
+	const adminAccessToken = shouldAttachAdminAuth(path) ? getStoredAdminAccessToken() : null;
 
 	if (adminAccessToken && !headers.Authorization) {
 		headers.Authorization = `Bearer ${adminAccessToken}`;
@@ -82,10 +68,60 @@ function buildHeaders(path, options = {}) {
 	return headers;
 }
 
+let adminSessionRefreshInFlight = null;
+let adminSessionRefreshCooldownUntil = 0;
+const ADMIN_SESSION_REFRESH_COOLDOWN_MS = 15 * 1000;
+
+/**
+ * Refresh sesi sekali untuk banyak request paralel. 401 berarti perangkat
+ * tidak lagi tepercaya; error jaringan/429 tidak boleh memaksa logout.
+ */
+async function ensureAdminSessionRefreshed() {
+	if (Date.now() < adminSessionRefreshCooldownUntil) return null;
+
+	if (!adminSessionRefreshInFlight) {
+		adminSessionRefreshInFlight = refreshAdminSession()
+			.then((session) => {
+				if (!session) {
+					adminSessionRefreshCooldownUntil = Date.now() + ADMIN_SESSION_REFRESH_COOLDOWN_MS;
+					expireAdminSession();
+					return null;
+				}
+				persistRefreshedAdminSession(session);
+				return session;
+			})
+			.catch(() => {
+				adminSessionRefreshCooldownUntil = Date.now() + ADMIN_SESSION_REFRESH_COOLDOWN_MS;
+				return null;
+			})
+			.finally(() => {
+				adminSessionRefreshInFlight = null;
+			});
+	}
+
+	return adminSessionRefreshInFlight;
+}
+
+function shouldRefreshAfterUnauthorized(path) {
+	return shouldAttachAdminAuth(path);
+}
+
 export async function downloadFile(url, fallbackFileName = 'download.xlsx') {
-	const response = await fetch(url, {
-		headers: buildHeaders(url),
-	});
+	const performRequest = () =>
+		fetch(url, {
+			credentials: 'include',
+			headers: buildHeaders(url),
+		});
+
+	let response = await performRequest();
+
+	if (response.status === 401 && shouldRefreshAfterUnauthorized(url)) {
+		const refreshed = await ensureAdminSessionRefreshed();
+		if (refreshed) {
+			response = await performRequest();
+		}
+	}
+
 	const contentType = response.headers.get('content-type') || '';
 
 	if (!response.ok) {
@@ -125,10 +161,21 @@ export function appendSiteIdParam(path, siteId) {
 }
 
 async function apiRequest(path, options = {}) {
-	const response = await fetch(`${getApiBaseUrl()}${path}`, {
-		...options,
-		headers: buildHeaders(path, options),
-	});
+	const performRequest = () =>
+		fetch(`${getApiBaseUrl()}${path}`, {
+			...options,
+			credentials: 'include',
+			headers: buildHeaders(path, options),
+		});
+
+	let response = await performRequest();
+
+	if (response.status === 401 && shouldRefreshAfterUnauthorized(path)) {
+		const refreshed = await ensureAdminSessionRefreshed();
+		if (refreshed) {
+			response = await performRequest();
+		}
+	}
 
 	if (response.status === 204) {
 		return null;

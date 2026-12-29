@@ -27,6 +27,7 @@ import FeedbackState from '@/components/employeePortal/feedbackState';
 import EmployeeJobRequirementStatusCard from '@/components/employeePortal/jobRequirementStatusCard';
 import { useEmployeeAuth } from '@/contexts/employeeAuthContext';
 import { changeEmployeePassword, employeeMeRequest, updateEmployeeContactInfo } from '@/services/employeeApi';
+import { setFlashMessage } from '@/utils/flashMessage';
 import { formatLongDate, getEmployeePortalErrorMessage, handleEmployeeUnauthorized } from '@/utils/employeePortal';
 
 function FieldItem({ label, value }) {
@@ -387,6 +388,7 @@ function EmployeeProfilePage() {
 						color="error"
 						onClick={() => {
 							setLogoutConfirmOpen(false);
+							setFlashMessage('Logout berhasil.', 'success');
 							logout();
 							navigate('/karyawan/login', { replace: true });
 						}}

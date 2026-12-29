@@ -23,6 +23,7 @@ import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 
 import { useAuth } from '@/contexts/authContext';
+import FlashMessageToast from '@/components/snackbar/flashMessageToast';
 import { loginAdmin } from '@/services/mfaApi';
 import logo from '@/assets/images/logo/png/Sankyu_logo_redicon_whitetext.png';
 import MfaChallengeForm from './components/mfaChallengeForm';
@@ -192,6 +193,7 @@ function LoginPage() {
 				boxShadow: colors.cardShadow,
 			}}
 		>
+			<FlashMessageToast />
 			<Box display="grid" gridTemplateColumns={{ xs: '1fr', md: 'minmax(340px, 0.95fr) minmax(420px, 1.05fr)' }}>
 				<Box
 					sx={{

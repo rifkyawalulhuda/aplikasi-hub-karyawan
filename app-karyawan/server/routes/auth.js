@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { createAdminAccessToken, mapAdminSession } from '../lib/adminSession.js';
+import { createAdminDeviceSession } from '../lib/adminDevices.js';
 import {
 	CHALLENGE_TTL_SECONDS,
 	SETUP_TTL_SECONDS,
@@ -87,17 +87,20 @@ router.post('/login', async (req, res, next) => {
 			});
 		}
 
-		// Role user (read-only) tidak memakai MFA dan tidak berubah perilakunya.
+		// Role user (read-only) tidak memakai MFA. Perangkat tetap ditandai
+		// tepercaya agar sesi berlanjut tanpa logout otomatis.
 		if (!isMfaRole(admin.role)) {
-			const { token, expiresAt } = createAdminAccessToken(admin);
-
-			return res.json({
-				message: 'Login berhasil.',
-				tokenType: 'Bearer',
-				accessToken: token,
-				expiresAt,
-				user: mapAdminSession(admin),
-			});
+			// Sesi perangkat baru hanya dibuat setelah password terbukti benar;
+			// OTP tidak diminta untuk role user sesuai kontrak MFA.
+			setNoStore(res);
+			return res.json(
+				await createAdminDeviceSession({
+					req,
+					res,
+					admin,
+					message: 'Login berhasil.',
+				}),
+			);
 		}
 
 		const now = new Date();

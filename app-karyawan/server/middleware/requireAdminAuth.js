@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma.js';
 import { verifyAdminAccessToken } from '../lib/adminSession.js';
+import { assertAdminDeviceAccess } from '../lib/adminDevices.js';
 
 async function requireAdminAuth(req, res, next) {
 	try {
@@ -16,6 +17,10 @@ async function requireAdminAuth(req, res, next) {
 		// ditolak secara eksplisit bila scope bukan token akses penuh.
 		if (payload.scope !== 'admin-access') {
 			return res.status(401).json({ message: 'Token tidak valid.' });
+		}
+
+		if (!(await assertAdminDeviceAccess(req, payload))) {
+			return res.status(401).json({ message: 'Perangkat tidak dikenali. Silakan login kembali.' });
 		}
 
 		const admin = await prisma.masterAdmin.findUnique({

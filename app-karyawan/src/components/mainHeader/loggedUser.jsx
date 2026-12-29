@@ -20,6 +20,8 @@ import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 
 import { useAuth } from '@/contexts/authContext';
+import LogoutConfirmDialog from '@/components/logoutConfirmDialog';
+import { setFlashMessage } from '@/utils/flashMessage';
 import { useDispatch, useSelector } from '@/store';
 import { setConfigKey } from '@/store/theme';
 import { selectThemeMode } from '@/store/theme/selectors';
@@ -37,6 +39,7 @@ function LoggedUser() {
 	const navigate = useNavigate();
 	const { user, logout } = useAuth();
 	const [anchorEl, setAnchorEl] = useState(null);
+	const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
 	const handleClick = (event) => {
 		setAnchorEl(event.currentTarget);
@@ -48,7 +51,13 @@ function LoggedUser() {
 
 	const handleLogout = () => {
 		handleClose();
-		logout();
+		setLogoutConfirmOpen(true);
+	};
+
+	const handleLogoutConfirm = async () => {
+		setLogoutConfirmOpen(false);
+		setFlashMessage('Logout berhasil.', 'success');
+		await logout();
 		navigate('/login', { replace: true });
 	};
 
@@ -105,6 +114,11 @@ function LoggedUser() {
 					{getInitials(user?.name)}
 				</Avatar>
 			</ButtonBase>
+			<LogoutConfirmDialog
+				open={logoutConfirmOpen}
+				onClose={() => setLogoutConfirmOpen(false)}
+				onConfirm={handleLogoutConfirm}
+			/>
 		</>
 	);
 }

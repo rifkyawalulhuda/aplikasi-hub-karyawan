@@ -18,6 +18,7 @@ import { assertMfaEncryptionKey, verifyMfaToken } from './lib/mfaCrypto.js';
 import { ipKey } from './lib/ipKey.js';
 import authRouter from './routes/auth.js';
 import authMfaRouter from './routes/authMfa.js';
+import { handleAdminLogout, handleAdminSession } from './routes/authSession.js';
 import accountSecurityRouter from './routes/accountSecurity.js';
 import { initMfaCleanupJob } from './jobs/mfaCleanupJob.js';
 import adminsRouter from './routes/admins.js';
@@ -268,6 +269,18 @@ const mfaAdminRateLimiter = rateLimit({
 	handler: rateLimitHandler('Terlalu banyak percobaan verifikasi MFA. Coba lagi dalam 15 menit.'),
 });
 
+const sessionRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	// Banyak admin di balik satu IP kantor (NAT) bisa membuka aplikasi
+	// bersamaan; batas ini hanya untuk menahan penyalahgunaan, bukan membatasi
+	// jumlah admin yang sah.
+	max: 300,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req) => ipKey(req.ip),
+	handler: rateLimitHandler('Terlalu banyak permintaan sesi. Coba lagi dalam 15 menit.'),
+});
+
 const accountMfaRateLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000,
 	max: 20,
@@ -316,6 +329,8 @@ app.get('/api/health', async (req, res) => {
 	}
 });
 
+app.post('/api/auth/session', sessionRateLimiter, handleAdminSession);
+app.post('/api/auth/logout', sessionRateLimiter, handleAdminLogout);
 app.use('/api/auth/mfa', mfaIpRateLimiter, mfaAdminRateLimiter, authMfaRouter);
 app.use('/api/auth', loginIpRateLimiter, loginNikRateLimiter, authRouter);
 app.use('/api/employee-auth', authRateLimiter, employeeAuthRouter);

@@ -622,6 +622,7 @@ model MasterAdmin {
   mfaChallenges                   AdminMfaChallenge[]
   mfaAuditLogsAsActor             AdminMfaAuditLog[]        @relation("MfaAuditActor")
   mfaAuditLogsAsTarget            AdminMfaAuditLog[]        @relation("MfaAuditTarget")
+  trustedDevices                  AdminTrustedDevice[]
 
   @@index([employeeId])
   @@index([siteId])
@@ -632,6 +633,25 @@ enum AdminMfaChallengeType {
   challenge
   setup_initial
   setup_recovery
+}
+
+// Perangkat yang sudah lolos login + MFA. Token acak disimpan sebagai hash;
+// cookie perangkat HttpOnly menandai perangkat yang boleh memperbarui sesi
+// tanpa OTP. Semua perangkat otomatis tidak berlaku saat tokenVersion naik.
+model AdminTrustedDevice {
+  id         String      @id @default(uuid())
+  adminId    Int
+  tokenHash  String      @unique @db.VarChar(64)
+  tokenVersion Int      @default(0)
+  userAgent  String?     @db.Text
+  ipAddress  String?     @db.VarChar(100)
+  lastSeenAt DateTime    @default(now())
+  createdAt  DateTime    @default(now())
+  revokedAt  DateTime?
+  admin      MasterAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, revokedAt])
+  @@map("admin_trusted_devices")
 }
 
 model AdminMfaBackupCode {

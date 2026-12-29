@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { createAdminAccessToken, mapAdminSession } from '../lib/adminSession.js';
+import { createAdminDeviceSession } from '../lib/adminDevices.js';
 import {
 	confirmAccountMfaSetup,
 	generateMfaSetupData,
@@ -233,16 +233,16 @@ router.post('/mfa/setup/confirm', async (req, res, next) => {
 			}
 		}
 
-		const { token, expiresAt } = createAdminAccessToken(result.admin);
 		setNoStore(res);
-		return res.json({
-			message: 'MFA berhasil diperbarui.',
-			tokenType: 'Bearer',
-			accessToken: token,
-			expiresAt,
-			user: mapAdminSession(result.admin),
-			backupCodes: result.backupCodes,
-		});
+		return res.json(
+			await createAdminDeviceSession({
+				req,
+				res,
+				admin: result.admin,
+				message: 'MFA berhasil diperbarui.',
+				extra: { backupCodes: result.backupCodes },
+			}),
+		);
 	} catch (error) {
 		return next(error);
 	}

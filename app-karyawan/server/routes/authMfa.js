@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { createAdminAccessToken, mapAdminSession } from '../lib/adminSession.js';
+import { createAdminDeviceSession } from '../lib/adminDevices.js';
 import {
 	SETUP_TTL_SECONDS,
 	confirmMfaSetup,
@@ -219,16 +219,16 @@ router.post('/verify', async (req, res, next) => {
 		}
 
 		const freshAdmin = result.admin || admin;
-		const { token, expiresAt } = createAdminAccessToken(freshAdmin);
 
 		setNoStore(res);
-		return res.json({
-			message: 'Verifikasi MFA berhasil.',
-			tokenType: 'Bearer',
-			accessToken: token,
-			expiresAt,
-			user: mapAdminSession(freshAdmin),
-		});
+		return res.json(
+			await createAdminDeviceSession({
+				req,
+				res,
+				admin: freshAdmin,
+				message: 'Verifikasi MFA berhasil.',
+			}),
+		);
 	} catch (error) {
 		return next(error);
 	}
@@ -481,7 +481,6 @@ router.post('/setup/confirm', async (req, res, next) => {
 		}
 
 		const freshAdmin = result.admin;
-		const { token, expiresAt } = createAdminAccessToken(freshAdmin);
 
 		if (result.notifyEmail) {
 			try {
@@ -497,14 +496,15 @@ router.post('/setup/confirm', async (req, res, next) => {
 		}
 
 		setNoStore(res);
-		return res.json({
-			message: 'MFA berhasil diaktifkan.',
-			tokenType: 'Bearer',
-			accessToken: token,
-			expiresAt,
-			user: mapAdminSession(freshAdmin),
-			backupCodes: result.backupCodes,
-		});
+		return res.json(
+			await createAdminDeviceSession({
+				req,
+				res,
+				admin: freshAdmin,
+				message: 'MFA berhasil diaktifkan.',
+				extra: { backupCodes: result.backupCodes },
+			}),
+		);
 	} catch (error) {
 		return next(error);
 	}
@@ -556,16 +556,16 @@ router.post('/skip', async (req, res, next) => {
 			return res.status(400).json({ message: 'Pendaftaran MFA tidak dapat dilewati.' });
 		}
 
-		const { token, expiresAt } = createAdminAccessToken(result.admin);
 		setNoStore(res);
-		return res.json({
-			message: 'Pendaftaran MFA dilewati untuk sementara.',
-			tokenType: 'Bearer',
-			accessToken: token,
-			expiresAt,
-			user: mapAdminSession(result.admin),
-			mfaGraceEndsAt: result.mfaGraceEndsAt,
-		});
+		return res.json(
+			await createAdminDeviceSession({
+				req,
+				res,
+				admin: result.admin,
+				message: 'Pendaftaran MFA dilewati untuk sementara.',
+				extra: { mfaGraceEndsAt: result.mfaGraceEndsAt },
+			}),
+		);
 	} catch (error) {
 		return next(error);
 	}

@@ -62,7 +62,39 @@ kecuali `super_admin` hasil promosi (wajib langsung aktif).
 - Periksa log server untuk `[MFA] Gagal mengirim email OTP` dan
   `[MFA] Gagal mengirim email notifikasi keamanan`.
 
-## 5. CSP (pekerjaan lanjutan)
+## 5. Troubleshooting TOTP "tidak valid"
+
+TOTP bergantung pada jam server. Toleransi yang dikonfigurasi hanya ±30 detik,
+jadi jam server yang meleset lebih dari itu akan menolak kode yang benar dari
+Microsoft Authenticator/Google Authenticator.
+
+- Pastikan layanan waktu OS aktif dan tersinkron NTP. Di Windows:
+  `sc.exe config w32time start= auto` lalu `w32tm /resync /force`.
+- Bandingkan jam server dengan header `Date` dari HTTPS (selisih harus < 1 detik).
+- Setelah jam diperbaiki, admin tidak perlu mendaftar ulang; kode baru langsung
+  diterima. Percobaan gagal sebelumnya direset otomatis pada verifikasi sukses.
+- Jika jam sudah benar tetapi kode tetap ditolak, periksa apakah entri
+  authenticator yang dipakai adalah entri terbaru untuk akun tersebut (QR lama
+  dari percobaan setup sebelumnya tidak akan cocok).
+
+## 5. Sesi permanen per perangkat tepercaya
+
+- Setelah login password + verifikasi MFA berhasil, server membuat cookie
+  `hub_admin_device` (`HttpOnly`, `SameSite=Lax`, `Secure` di production,
+  path `/api`, umur 400 hari dan diperpanjang setiap refresh). Hash token
+  disimpan di tabel `admin_trusted_devices`.
+- Saat aplikasi dibuka atau token akses 12 jam habis, frontend memanggil
+  `POST /api/auth/session`. Cookie perangkat menukar token akses baru tanpa
+  meminta OTP lagi. Bearer token saja tidak cukup untuk refresh.
+- Perangkat/browser baru tidak memiliki cookie tersebut sehingga wajib login
+  password + OTP. Setelah berhasil, perangkat itu menjadi tepercaya.
+- Logout (`POST /api/auth/logout`) mencabut perangkat saat ini saja; perangkat
+  lain tetap login. Kenaikan `tokenVersion` (reset MFA, re-enroll, perubahan
+  keamanan) otomatis membatalkan semua perangkat tepercaya.
+- Role `user` (tanpa MFA) juga mendapat sesi permanen per perangkat setelah
+  login password berhasil.
+
+## 6. CSP (pekerjaan lanjutan)
 
 CSP masih dimatikan di `server/index.js` (`helmet({ contentSecurityPolicy: false })`).
 Saat mengaktifkan CSP ketat, inventaris minimal:

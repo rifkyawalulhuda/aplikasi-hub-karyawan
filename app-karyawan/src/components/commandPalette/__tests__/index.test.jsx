@@ -5,12 +5,15 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import CommandPalette from '../index';
 
 // jsdom does not implement scrolling; the palette scrolls the active row into view.
+const logoutMock = vi.fn();
+
 beforeEach(() => {
 	Element.prototype.scrollIntoView = vi.fn();
+	logoutMock.mockClear();
 });
 
 vi.mock('@/contexts/authContext', () => ({
-	useAuth: () => ({ logout: vi.fn() }),
+	useAuth: () => ({ logout: logoutMock }),
 }));
 
 vi.mock('@/store', () => ({
@@ -93,6 +96,21 @@ describe('CommandPalette', () => {
 
 		await waitFor(() => {
 			expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+		});
+	});
+
+	it('asks for confirmation before logging out from the palette', async () => {
+		renderPalette();
+
+		const option = await screen.findByRole('option', { name: /keluar dari akun/i });
+		fireEvent.click(option);
+
+		expect(screen.getByText('Konfirmasi Logout')).toBeTruthy();
+		expect(logoutMock).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByRole('button', { name: 'Ya, Logout' }));
+		await waitFor(() => {
+			expect(logoutMock).toHaveBeenCalledTimes(1);
 		});
 	});
 });

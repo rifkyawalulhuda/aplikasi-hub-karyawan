@@ -48,9 +48,10 @@ function computeMfaGraceEndsAt(record, now = new Date()) {
 	return endsAt.getTime() > now.getTime() ? endsAt.toISOString() : null;
 }
 
-function createAdminAccessToken(admin) {
+function createAdminAccessToken(admin, options = {}) {
 	const header = toBase64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
 	const issuedAt = Math.floor(Date.now() / 1000);
+	const deviceId = options?.deviceId ? String(options.deviceId) : null;
 	const payload = toBase64Url(
 		JSON.stringify({
 			sub: String(admin.id),
@@ -58,6 +59,10 @@ function createAdminAccessToken(admin) {
 			role: admin.role,
 			siteId: admin.siteId ?? null,
 			tokenVersion: typeof admin.tokenVersion === 'number' ? admin.tokenVersion : 0,
+			// Token terikat perangkat: hanya berlaku bersama cookie perangkat
+			// yang cocok. Token lama tanpa deviceId tetap diterima sampai
+			// kedaluwarsa agar rilis tidak memaksa logout massal.
+			...(deviceId ? { deviceId } : {}),
 			scope: 'admin-access',
 			type: 'admin-access',
 			iat: issuedAt,

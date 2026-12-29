@@ -1,70 +1,145 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-const AUTH_STORAGE_KEY = 'hub-karyawan-auth';
+import {
+	ADMIN_AUTH_STORAGE_KEY,
+	ADMIN_SESSION_EXPIRED_EVENT,
+	ADMIN_SESSION_REFRESHED_EVENT,
+	clearAdminLogoutPending,
+	clearStoredAdminSession,
+	isAdminLogoutPending,
+	isStoredAdminSessionExpired,
+	markAdminLogoutPending,
+	readStoredAdminSession,
+	writeStoredAdminSession,
+} from '@/services/adminAuthStorage';
+import { refreshAdminSession, revokeAdminSession } from '@/services/adminSessionService';
 
 const AuthContext = createContext(null);
 
-function readStoredUser() {
-	if (typeof window === 'undefined') {
-		return null;
-	}
-
-	try {
-		const storedValue = window.localStorage.getItem(AUTH_STORAGE_KEY);
-
-		if (!storedValue) {
-			return null;
-		}
-
-		return JSON.parse(storedValue);
-	} catch (error) {
-		window.localStorage.removeItem(AUTH_STORAGE_KEY);
-		return null;
-	}
-}
-
-function readStoredAdminSession() {
-	return readStoredUser();
-}
-
 function AuthProvider({ children }) {
-	const [user, setUser] = useState(() => readStoredUser());
+	const [user, setUser] = useState(() => readStoredAdminSession());
+	const [authStatus, setAuthStatus] = useState('loading');
 
 	useEffect(() => {
-		const handleStorage = (event) => {
-			if (event.key === AUTH_STORAGE_KEY) {
-				setUser(readStoredUser());
+		let cancelled = false;
+
+		const bootstrap = async () => {
+			// Logout yang sempat gagal karena offline harus diselesaikan dulu
+			// dan tidak boleh berubah menjadi auto-login dari cookie perangkat.
+			if (isAdminLogoutPending()) {
+				try {
+					const revoked = await revokeAdminSession();
+					if (revoked) clearAdminLogoutPending();
+				} catch {
+					// Biarkan penanda; percobaan berikutnya mengulang revoke.
+				}
+				if (cancelled) return;
+				clearStoredAdminSession();
+				setUser(null);
+				setAuthStatus('anonymous');
+				return;
+			}
+
+			try {
+				const session = await refreshAdminSession();
+				if (cancelled) return;
+
+				if (session?.accessToken && session?.user) {
+					writeStoredAdminSession(session);
+					setUser(session);
+					setAuthStatus('authenticated');
+					return;
+				}
+
+				clearStoredAdminSession();
+				setUser(null);
+				setAuthStatus('anonymous');
+			} catch {
+				if (cancelled) return;
+				const storedSession = readStoredAdminSession();
+				if (storedSession?.accessToken && !isStoredAdminSessionExpired(storedSession)) {
+					setUser(storedSession);
+					setAuthStatus('authenticated');
+					return;
+				}
+				clearStoredAdminSession();
+				setUser(null);
+				setAuthStatus('anonymous');
 			}
 		};
 
+		bootstrap();
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	useEffect(() => {
+		const handleStorage = (event) => {
+			if (event.key !== ADMIN_AUTH_STORAGE_KEY) return;
+			const nextUser = readStoredAdminSession();
+			setUser(nextUser);
+			setAuthStatus(nextUser?.accessToken ? 'authenticated' : 'anonymous');
+		};
+
+		const handleRefreshed = (event) => {
+			if (!event.detail?.accessToken) return;
+			setUser(event.detail);
+			setAuthStatus('authenticated');
+		};
+
+		const handleExpired = () => {
+			clearStoredAdminSession();
+			setUser(null);
+			setAuthStatus('anonymous');
+		};
+
 		window.addEventListener('storage', handleStorage);
+		window.addEventListener(ADMIN_SESSION_REFRESHED_EVENT, handleRefreshed);
+		window.addEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleExpired);
 
 		return () => {
 			window.removeEventListener('storage', handleStorage);
+			window.removeEventListener(ADMIN_SESSION_REFRESHED_EVENT, handleRefreshed);
+			window.removeEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleExpired);
 		};
 	}, []);
 
 	const value = useMemo(
 		() => ({
 			user,
-			isAuthenticated: Boolean(user?.accessToken),
+			authStatus,
+			isAuthenticated: authStatus === 'authenticated' && Boolean(user?.accessToken),
 			login: (nextUser) => {
-				window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+				clearAdminLogoutPending();
+				writeStoredAdminSession(nextUser);
 				setUser(nextUser);
+				setAuthStatus('authenticated');
 			},
 			updateSession: (patch) => {
 				setUser((currentUser) => {
 					const nextUser = { ...(currentUser || {}), ...(patch || {}) };
-					window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+					writeStoredAdminSession(nextUser);
 					return nextUser;
 				});
 			},
-			logout: () => {
-				window.localStorage.removeItem(AUTH_STORAGE_KEY);
+			logout: async () => {
+				// Tandai dulu: bila server tidak terjangkau, aplikasi tidak
+				// boleh memulihkan sesi dari cookie perangkat saat dibuka lagi.
+				markAdminLogoutPending();
+				try {
+					const revoked = await revokeAdminSession();
+					if (revoked) clearAdminLogoutPending();
+				} catch {
+					// Penanda logout tetap tersimpan; revoke diulang saat boot.
+				}
+				clearStoredAdminSession();
 				setUser(null);
+				setAuthStatus('anonymous');
 			},
 		}),
-		[user],
+		[user, authStatus],
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

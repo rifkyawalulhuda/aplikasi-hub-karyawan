@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { setFlashMessage } from '@/utils/flashMessage';
 // MUI
 import Dialog from '@mui/material/Dialog';
 import Box from '@mui/material/Box';
@@ -19,6 +20,7 @@ import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 
 import { useAuth } from '@/contexts/authContext';
+import LogoutConfirmDialog from '@/components/logoutConfirmDialog';
 import { useDispatch, useSelector } from '@/store';
 import { setConfigKey } from '@/store/theme';
 import { selectThemeMode } from '@/store/theme/selectors';
@@ -83,6 +85,7 @@ function CommandPalette({ open, onClose, navItems, recent }) {
 	const [activeIndex, setActiveIndex] = useState(0);
 	const [dataResults, setDataResults] = useState([]);
 	const [loading, setLoading] = useState(false);
+	const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 	const listRef = useRef(null);
 
 	const pages = useMemo(() => flattenNavItems(navItems), [navItems]);
@@ -109,8 +112,7 @@ function CommandPalette({ open, onClose, navItems, recent }) {
 				subtitle: 'Aksi cepat',
 				Icon: ExitToAppIcon,
 				run: () => {
-					logout();
-					navigate('/login', { replace: true });
+					setLogoutConfirmOpen(true);
 				},
 			},
 		],
@@ -270,105 +272,117 @@ function CommandPalette({ open, onClose, navItems, recent }) {
 	);
 
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			fullWidth
-			maxWidth="sm"
-			aria-labelledby="command-palette-title"
-			PaperProps={{
-				sx: {
-					borderRadius: 3,
-					overflow: 'hidden',
-					alignSelf: 'flex-start',
-					mt: { xs: 4, md: 10 },
-					boxShadow: '0px 24px 64px rgba(15, 23, 42, 0.24)',
-				},
-			}}
-			sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
-		>
-			<Box
-				sx={{
-					display: 'flex',
-					alignItems: 'center',
-					gap: 1.25,
-					px: 2,
-					py: 1.25,
-					borderBottom: 1,
-					borderColor: 'border',
+		<>
+			<Dialog
+				open={open}
+				onClose={onClose}
+				fullWidth
+				maxWidth="sm"
+				aria-labelledby="command-palette-title"
+				PaperProps={{
+					sx: {
+						borderRadius: 3,
+						overflow: 'hidden',
+						alignSelf: 'flex-start',
+						mt: { xs: 4, md: 10 },
+						boxShadow: '0px 24px 64px rgba(15, 23, 42, 0.24)',
+					},
 				}}
+				sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
 			>
-				<SearchIcon sx={{ fontSize: 20, color: 'text.tertiary' }} />
-				<InputBase
-					autoFocus
-					fullWidth
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					onKeyDown={handleKeyDown}
-					placeholder="Cari halaman, data, atau aksi..."
-					role="combobox"
-					aria-expanded
-					aria-controls="command-palette-list"
-					aria-autocomplete="list"
-					aria-activedescendant={flatItems[activeIndex] ? `palette-option-${activeIndex}` : undefined}
-					inputProps={{ 'aria-label': 'Cari halaman, data, atau aksi', id: 'command-palette-title' }}
-					sx={{ fontSize: '0.9rem' }}
-				/>
-				{loading ? <CircularProgress size={16} /> : null}
-			</Box>
+				<Box
+					sx={{
+						display: 'flex',
+						alignItems: 'center',
+						gap: 1.25,
+						px: 2,
+						py: 1.25,
+						borderBottom: 1,
+						borderColor: 'border',
+					}}
+				>
+					<SearchIcon sx={{ fontSize: 20, color: 'text.tertiary' }} />
+					<InputBase
+						autoFocus
+						fullWidth
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+						onKeyDown={handleKeyDown}
+						placeholder="Cari halaman, data, atau aksi..."
+						role="combobox"
+						aria-expanded
+						aria-controls="command-palette-list"
+						aria-autocomplete="list"
+						aria-activedescendant={flatItems[activeIndex] ? `palette-option-${activeIndex}` : undefined}
+						inputProps={{ 'aria-label': 'Cari halaman, data, atau aksi', id: 'command-palette-title' }}
+						sx={{ fontSize: '0.9rem' }}
+					/>
+					{loading ? <CircularProgress size={16} /> : null}
+				</Box>
 
-			<Box
-				id="command-palette-list"
-				ref={listRef}
-				role="listbox"
-				aria-label="Hasil pencarian"
-				sx={{ maxHeight: 'min(60vh, 460px)', overflowY: 'auto', py: 1 }}
-			>
-				{groups.length === 0 && !loading ? (
-					<Typography
-						sx={{ px: 2, py: 3, textAlign: 'center', fontSize: '0.82rem', color: 'text.secondary' }}
-					>
-						Tidak ada hasil untuk &ldquo;{query}&rdquo;.
-					</Typography>
-				) : null}
-
-				{indexedGroups.map((group) => (
-					<Box key={group.label} sx={{ mb: 0.5 }}>
+				<Box
+					id="command-palette-list"
+					ref={listRef}
+					role="listbox"
+					aria-label="Hasil pencarian"
+					sx={{ maxHeight: 'min(60vh, 460px)', overflowY: 'auto', py: 1 }}
+				>
+					{groups.length === 0 && !loading ? (
 						<Typography
-							sx={{
-								px: 2,
-								pt: 1,
-								pb: 0.5,
-								fontSize: '0.66rem',
-								fontWeight: 700,
-								letterSpacing: '0.06em',
-								textTransform: 'uppercase',
-								color: 'text.tertiary',
-							}}
+							sx={{ px: 2, py: 3, textAlign: 'center', fontSize: '0.82rem', color: 'text.secondary' }}
 						>
-							{group.label}
+							Tidak ada hasil untuk &ldquo;{query}&rdquo;.
 						</Typography>
-						{group.items.map(({ item, index }) => (
-							<PaletteRow
-								key={item.key}
-								item={item}
-								domId={`palette-option-${index}`}
-								active={index === activeIndex}
-								onHover={() => setActiveIndex(index)}
-								onRun={() => runItem(item)}
-							/>
-						))}
-					</Box>
-				))}
-			</Box>
+					) : null}
 
-			<Divider />
-			<Stack direction="row" spacing={2} sx={{ px: 2, py: 1, color: 'text.tertiary' }}>
-				<Typography sx={{ fontSize: '0.68rem' }}>↑↓ navigasi</Typography>
-				<Typography sx={{ fontSize: '0.68rem' }}>↵ buka</Typography>
-				<Typography sx={{ fontSize: '0.68rem' }}>esc tutup</Typography>
-			</Stack>
-		</Dialog>
+					{indexedGroups.map((group) => (
+						<Box key={group.label} sx={{ mb: 0.5 }}>
+							<Typography
+								sx={{
+									px: 2,
+									pt: 1,
+									pb: 0.5,
+									fontSize: '0.66rem',
+									fontWeight: 700,
+									letterSpacing: '0.06em',
+									textTransform: 'uppercase',
+									color: 'text.tertiary',
+								}}
+							>
+								{group.label}
+							</Typography>
+							{group.items.map(({ item, index }) => (
+								<PaletteRow
+									key={item.key}
+									item={item}
+									domId={`palette-option-${index}`}
+									active={index === activeIndex}
+									onHover={() => setActiveIndex(index)}
+									onRun={() => runItem(item)}
+								/>
+							))}
+						</Box>
+					))}
+				</Box>
+
+				<Divider />
+				<Stack direction="row" spacing={2} sx={{ px: 2, py: 1, color: 'text.tertiary' }}>
+					<Typography sx={{ fontSize: '0.68rem' }}>↑↓ navigasi</Typography>
+					<Typography sx={{ fontSize: '0.68rem' }}>↵ buka</Typography>
+					<Typography sx={{ fontSize: '0.68rem' }}>esc tutup</Typography>
+				</Stack>
+			</Dialog>
+			<LogoutConfirmDialog
+				open={logoutConfirmOpen}
+				onClose={() => setLogoutConfirmOpen(false)}
+				onConfirm={async () => {
+					setLogoutConfirmOpen(false);
+					setFlashMessage('Logout berhasil.', 'success');
+					await logout();
+					navigate('/login', { replace: true });
+				}}
+			/>
+		</>
 	);
 }
 
