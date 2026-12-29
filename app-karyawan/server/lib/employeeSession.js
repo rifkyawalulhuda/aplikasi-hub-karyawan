@@ -30,7 +30,7 @@ function signTokenPayload(encodedHeader, encodedPayload) {
 		.digest('base64url');
 }
 
-function createEmployeeAccessToken(employee) {
+function createEmployeeAccessToken(employee, options = {}) {
 	const header = toBase64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
 	const issuedAt = Math.floor(Date.now() / 1000);
 	const payload = toBase64Url(
@@ -39,6 +39,7 @@ function createEmployeeAccessToken(employee) {
 			nik: employee.employeeNo,
 			type: 'employee-access',
 			tv: Number(employee.tokenVersion || 0),
+			...(options.deviceId ? { deviceId: String(options.deviceId) } : {}),
 			iat: issuedAt,
 			exp: issuedAt + TOKEN_TTL_SECONDS,
 		}),
@@ -79,6 +80,7 @@ function verifyEmployeeAccessToken(token) {
 	}
 
 	if (payload.type !== 'employee-access' || !payload.sub) {
+
 		throw Object.assign(new Error('Token tidak valid.'), { statusCode: 401 });
 	}
 
@@ -93,4 +95,4 @@ function verifyEmployeeAccessToken(token) {
 	return payload;
 }
 
-export { createEmployeeAccessToken, verifyEmployeeAccessToken };
+export { createEmployeeAccessToken, getEmployeeAuthSecret, verifyEmployeeAccessToken };

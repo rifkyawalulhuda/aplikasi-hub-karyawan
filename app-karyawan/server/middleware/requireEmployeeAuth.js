@@ -1,3 +1,4 @@
+import { assertEmployeeDeviceAccess } from '../lib/employeeDevices.js';
 import prisma from '../lib/prisma.js';
 import { verifyEmployeeAccessToken } from '../lib/employeeSession.js';
 
@@ -29,6 +30,13 @@ async function requireEmployeeAuth(req, res, next) {
 		if (Number(payload.tv ?? 0) !== Number(employee.tokenVersion ?? 0)) {
 			return res.status(401).json({
 				message: 'Sesi login sudah tidak berlaku. Silakan login kembali.',
+			});
+		}
+
+		const deviceTrusted = await assertEmployeeDeviceAccess(req, payload);
+		if (!deviceTrusted) {
+			return res.status(401).json({
+				message: 'Sesi perangkat tidak valid. Silakan login kembali.',
 			});
 		}
 

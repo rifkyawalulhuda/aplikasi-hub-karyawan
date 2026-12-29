@@ -94,6 +94,23 @@ Microsoft Authenticator/Google Authenticator.
 - Role `user` (tanpa MFA) juga mendapat sesi permanen per perangkat setelah
   login password berhasil.
 
+### 5.1 Portal karyawan PWA (tanpa OTP)
+
+- Flow yang sama berlaku untuk login portal karyawan (`/karyawan/login`), tanpa
+  MFA/OTP. Setelah login NIK + password berhasil, server membuat cookie
+  `hub_employee_device` (`HttpOnly`, `SameSite=Lax`, `Secure` di production,
+  path `/api`, umur 400 hari) dan mencatat hash token di tabel
+  `employee_trusted_devices`.
+- Saat PWA dibuka kembali atau token akses 12 jam habis, frontend memanggil
+  `POST /api/employee-auth/session` untuk memperbarui token secara senyap.
+  Perangkat/browser baru tidak memiliki cookie tersebut sehingga wajib login
+  NIK + password; tidak ada OTP.
+- `POST /api/employee-auth/logout` mencabut perangkat saat ini saja. Ganti
+  password menaikkan `tokenVersion`, mencabut semua perangkat lain, dan
+  menerbitkan cookie perangkat baru untuk perangkat yang sedang dipakai.
+- Migrasi database: `npx prisma migrate deploy` (migrasi
+  `20261229150000_add_employee_trusted_devices`).
+
 ## 6. CSP (pekerjaan lanjutan)
 
 CSP masih dimatikan di `server/index.js` (`helmet({ contentSecurityPolicy: false })`).

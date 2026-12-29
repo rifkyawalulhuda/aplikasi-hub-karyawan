@@ -42,7 +42,7 @@ import {
 } from '../lib/pushNotificationService.js';
 import requireEmployeeAuth from '../middleware/requireEmployeeAuth.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
-import { createEmployeeAccessToken } from '../lib/employeeSession.js';
+import { createEmployeeDeviceSession } from '../lib/employeeDevices.js';
 
 const router = Router();
 const EXCLUDED_FALLBACK_JOB_ROLES = ['Dy. Dept. Manager', 'Dept. Manager', 'Site/Div. Manager'];
@@ -1129,12 +1129,19 @@ router.post('/change-password', async (req, res, next) => {
 			return employee;
 		});
 
-		const { token, expiresAt } = createEmployeeAccessToken(updatedEmployee);
+		// Password berubah menaikkan tokenVersion sehingga semua perangkat lain
+		// otomatis keluar. Perangkat yang sedang dipakai tetap tepercaya dengan
+		// cookie perangkat baru.
+		const session = await createEmployeeDeviceSession({
+			req,
+			res,
+			employee: updatedEmployee,
+		});
 
 		return res.json({
 			message: 'Password berhasil diperbarui.',
-			accessToken: token,
-			expiresAt,
+			accessToken: session.accessToken,
+			expiresAt: session.expiresAt,
 		});
 	} catch (error) {
 		return next(error);

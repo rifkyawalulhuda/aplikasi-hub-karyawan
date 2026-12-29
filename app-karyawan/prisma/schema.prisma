@@ -251,6 +251,7 @@ model Employee {
   groupShiftAssignments              GroupShiftForeman[]
   guidanceRecords                    GuidanceRecord[]
   adminAccounts                      MasterAdmin?
+  trustedDevices                     EmployeeTrustedDevice[]
   warningLetters                     WarningLetter[]                    @relation("WarningLetterEmployee")
   warningLetterApprovals             WarningLetter[]                    @relation("WarningLetterSuperior")
 
@@ -261,6 +262,22 @@ model Employee {
   @@index([jobRoleId])
   @@index([jobLevelId])
   @@map("employees")
+}
+
+model EmployeeTrustedDevice {
+  id           String    @id @default(uuid())
+  employeeId   Int
+  tokenHash    String    @unique @db.VarChar(64)
+  tokenVersion Int       @default(0)
+  userAgent    String?   @db.Text
+  ipAddress    String?   @db.VarChar(100)
+  lastSeenAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, revokedAt])
+  @@map("employee_trusted_devices")
 }
 
 model EmployeeLeave {
@@ -639,16 +656,16 @@ enum AdminMfaChallengeType {
 // cookie perangkat HttpOnly menandai perangkat yang boleh memperbarui sesi
 // tanpa OTP. Semua perangkat otomatis tidak berlaku saat tokenVersion naik.
 model AdminTrustedDevice {
-  id         String      @id @default(uuid())
-  adminId    Int
-  tokenHash  String      @unique @db.VarChar(64)
-  tokenVersion Int      @default(0)
-  userAgent  String?     @db.Text
-  ipAddress  String?     @db.VarChar(100)
-  lastSeenAt DateTime    @default(now())
-  createdAt  DateTime    @default(now())
-  revokedAt  DateTime?
-  admin      MasterAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  id           String      @id @default(uuid())
+  adminId      Int
+  tokenHash    String      @unique @db.VarChar(64)
+  tokenVersion Int         @default(0)
+  userAgent    String?     @db.Text
+  ipAddress    String?     @db.VarChar(100)
+  lastSeenAt   DateTime    @default(now())
+  createdAt    DateTime    @default(now())
+  revokedAt    DateTime?
+  admin        MasterAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
   @@index([adminId, revokedAt])
   @@map("admin_trusted_devices")

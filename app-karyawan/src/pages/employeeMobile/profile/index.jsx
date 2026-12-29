@@ -386,10 +386,10 @@ function EmployeeProfilePage() {
 					<Button
 						variant="contained"
 						color="error"
-						onClick={() => {
+						onClick={async () => {
 							setLogoutConfirmOpen(false);
 							setFlashMessage('Logout berhasil.', 'success');
-							logout();
+							await logout();
 							navigate('/karyawan/login', { replace: true });
 						}}
 					>

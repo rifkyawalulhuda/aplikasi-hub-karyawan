@@ -1,11 +1,23 @@
 import { Router } from 'express';
 
+import {
+	clearEmployeeDeviceCookie,
+	createEmployeeDeviceSession,
+	findTrustedEmployeeDeviceByRequest,
+	readEmployeeDeviceToken,
+	refreshEmployeeDeviceSession,
+	revokeEmployeeDeviceByToken,
+} from '../lib/employeeDevices.js';
 import prisma from '../lib/prisma.js';
-import { mapEmployeePortalSession, normalizeString } from '../lib/employeePortal.js';
-import { createEmployeeAccessToken } from '../lib/employeeSession.js';
+import { normalizeString } from '../lib/employeePortal.js';
 import { hashPassword, needsPasswordHash, verifyPassword } from '../lib/password.js';
 
 const router = Router();
+
+function setNoStore(res) {
+	res.setHeader('Cache-Control', 'no-store, private');
+	res.setHeader('Pragma', 'no-cache');
+}
 
 router.post('/login', async (req, res, next) => {
 	try {
@@ -46,15 +58,66 @@ router.post('/login', async (req, res, next) => {
 			});
 		}
 
-		const { token, expiresAt } = createEmployeeAccessToken(employee);
-
-		return res.json({
+		setNoStore(res);
+		const session = await createEmployeeDeviceSession({
+			req,
+			res,
+			employee,
 			message: 'Login berhasil.',
-			tokenType: 'Bearer',
-			accessToken: token,
-			expiresAt,
-			user: mapEmployeePortalSession(employee),
 		});
+
+		return res.json(session);
+	} catch (error) {
+		return next(error);
+	}
+});
+
+/**
+ * Perbarui sesi karyawan yang sudah login di perangkat tepercaya tanpa
+ * meminta password lagi. Autentikasi utama adalah cookie perangkat HttpOnly;
+ * Bearer token saja tidak cukup untuk memperbarui sesi di perangkat/browser
+ * lain.
+ */
+router.post('/session', async (req, res, next) => {
+	try {
+		setNoStore(res);
+
+		const trusted = await findTrustedEmployeeDeviceByRequest(req);
+		if (trusted) {
+			return res.json(
+				await refreshEmployeeDeviceSession({
+					req,
+					res,
+					employee: trusted.device.employee,
+					device: trusted.device,
+					rawToken: trusted.token,
+				}),
+			);
+		}
+
+		clearEmployeeDeviceCookie(res);
+		return res.status(401).json({ message: 'Sesi perangkat tidak ditemukan. Silakan login kembali.' });
+	} catch (error) {
+		clearEmployeeDeviceCookie(res);
+		return next(error);
+	}
+});
+
+/**
+ * Logout mencabut perangkat saat ini saja. Perangkat lain tetap tepercaya
+ * sampai logout, perubahan password, atau pencabutan keamanan lainnya.
+ */
+router.post('/logout', async (req, res, next) => {
+	try {
+		setNoStore(res);
+
+		const token = readEmployeeDeviceToken(req);
+		if (token) {
+			await revokeEmployeeDeviceByToken(token).catch(() => {});
+		}
+
+		clearEmployeeDeviceCookie(res);
+		return res.status(204).end();
 	} catch (error) {
 		return next(error);
 	}
