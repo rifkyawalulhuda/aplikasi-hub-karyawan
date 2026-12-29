@@ -3,6 +3,7 @@ import {
 	dispatchAdminSessionExpired,
 	dispatchAdminSessionRefreshed,
 	getStoredAdminAccessToken,
+	normalizeAdminSession,
 	writeStoredAdminSession,
 } from './adminAuthStorage';
 
@@ -43,7 +44,9 @@ export async function refreshAdminSession() {
 		throw new Error('Sesi admin tidak dapat diperbarui.');
 	}
 
-	return data;
+	// Samakan bentuk dengan sesi hasil login: field profil (role, name, nik,
+	// siteId, mfaEnabled, ...) berada di level atas objek sesi.
+	return normalizeAdminSession(data);
 }
 
 export async function revokeAdminSession() {

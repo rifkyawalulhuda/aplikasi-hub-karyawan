@@ -20,17 +20,26 @@ describe('adminSessionService', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('menukar cookie perangkat dengan token akses baru', async () => {
+	it('menukar cookie perangkat dengan token akses baru dalam bentuk sesi datar', async () => {
+		const expiresAt = new Date(Date.now() + 60_000).toISOString();
 		const session = {
 			accessToken: 'new-token',
-			user: { id: 1, role: 'admin' },
-			expiresAt: new Date(Date.now() + 60_000).toISOString(),
+			user: { id: 1, role: 'admin', name: 'Admin Uji', nik: 'ADM-01' },
+			expiresAt,
 		};
 		fetch.mockResolvedValue(jsonResponse(session));
 
 		const result = await refreshAdminSession();
 
-		expect(result).toEqual(session);
+		expect(result).toMatchObject({
+			id: 1,
+			role: 'admin',
+			name: 'Admin Uji',
+			nik: 'ADM-01',
+			accessToken: 'new-token',
+			expiresAt,
+		});
+		expect(result.user).toBeUndefined();
 		expect(fetch).toHaveBeenCalledWith(
 			'/api/auth/session',
 			expect.objectContaining({

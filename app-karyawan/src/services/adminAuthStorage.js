@@ -7,6 +7,25 @@ export const ADMIN_SESSION_EXPIRED_EVENT = 'hub-admin-session-expired';
 // berjalan tidak tertinggal saat token baru saja habis.
 const EXPIRY_SKEW_MS = 60 * 1000;
 
+// Sesi admin disimpan dalam bentuk datar { id, role, name, nik, ..., accessToken,
+// expiresAt } agar seluruh komponen dapat membaca `user.role`/`user.name`.
+// Respons login dan refresh dari server berbentuk { accessToken, expiresAt, user: {...} };
+// normalizer ini menyamakan keduanya dan sekaligus memulihkan data lama yang
+// masih tersimpan dalam bentuk bersarang.
+export function normalizeAdminSession(session) {
+	if (!session || typeof session !== 'object') return null;
+	if (!session.user || typeof session.user !== 'object') return session;
+	return {
+		...session.user,
+		accessToken: session.accessToken,
+		expiresAt: session.expiresAt,
+		tokenType: session.tokenType,
+		...(session.mfaGraceEndsAt !== undefined && session.user.mfaGraceEndsAt === undefined
+			? { mfaGraceEndsAt: session.mfaGraceEndsAt }
+			: {}),
+	};
+}
+
 function getStorage() {
 	if (typeof window === 'undefined') return null;
 	return window.localStorage;
@@ -20,7 +39,7 @@ export function readStoredAdminSession() {
 		const storedValue = storage.getItem(ADMIN_AUTH_STORAGE_KEY);
 		if (!storedValue) return null;
 		const session = JSON.parse(storedValue);
-		return session && typeof session === 'object' ? session : null;
+		return normalizeAdminSession(session);
 	} catch {
 		storage.removeItem(ADMIN_AUTH_STORAGE_KEY);
 		return null;
@@ -30,7 +49,8 @@ export function readStoredAdminSession() {
 export function writeStoredAdminSession(session) {
 	const storage = getStorage();
 	if (!storage || !session) return;
-	storage.setItem(ADMIN_AUTH_STORAGE_KEY, JSON.stringify(session));
+	const normalized = normalizeAdminSession(session);
+	storage.setItem(ADMIN_AUTH_STORAGE_KEY, JSON.stringify(normalized));
 }
 
 export function clearStoredAdminSession() {
