@@ -695,7 +695,7 @@ model AdminMfaBackupCode {
 model AdminMfaEmailOtp {
   id         String      @id @default(uuid())
   adminId    Int
-  codeHash   String      @db.VarChar(64)
+  codeHash   String      @db.VarChar(128)
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime    @default(now())

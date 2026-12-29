@@ -374,6 +374,7 @@ describe('MFA core', () => {
 		expect(request.ok).toBe(true);
 		expect(request.code).toMatch(/^\d{6}$/);
 		expect(state.otps[0].codeHash).not.toContain(request.code);
+		expect(state.otps[0].codeHash.length).toBeLessThanOrEqual(128);
 
 		const verify = await mfa.verifyEmailOtp({
 			adminId: 1,
