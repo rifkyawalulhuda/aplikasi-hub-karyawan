@@ -1,0 +1,37 @@
+{
+  "theme.SearchBar.noResultsText": {
+    "message": "Tidak ada hasil"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "Lihat semua hasil di luar \"{context}\""
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "Lihat semua hasil dalam \"{context}\""
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "Lihat semua hasil"
+  },
+  "theme.SearchBar.label": {
+    "message": "Cari dokumentasi",
+    "description": "The ARIA label and placeholder for search button"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Hasil pencarian \"{query}\"",
+    "description": "The search page title for non-empty query"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Cari di dokumentasi",
+    "description": "The search page title for empty query"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "Semua"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "1 dokumen ditemukan|{count} dokumen ditemukan",
+    "description": "Pluralized label for \"{count} documents found\". Use as much plural forms (separated by \"|\") as your language support (see https://www.unicode.org/cldr/cldr-aux/charts/34/supplemental/language_plural_rules.html)"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "Dokumen tidak ditemukan",
+    "description": "The paragraph for empty search result"
+  }
+}

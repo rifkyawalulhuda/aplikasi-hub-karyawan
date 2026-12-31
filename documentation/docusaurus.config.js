@@ -45,6 +45,35 @@ const config = {
     ],
   ],
 
+  themes: [
+    [
+      require.resolve('@easyops-cn/docusaurus-search-local'),
+      /** @type {import('@easyops-cn/docusaurus-search-local').PluginOptions} */
+      ({
+        // Index lokal dibuat saat build: tidak butuh Algolia/DocSearch atau
+        // kredensial, dan tetap berfungsi di GitHub Pages (statis).
+        hashed: true,
+        docsRouteBasePath: '/',
+        docsDir: 'docs',
+        indexPages: true,
+        indexBlog: false,
+        // Dokumentasi berbahasa Indonesia: matikan stemmer Inggris agar kata
+        // tidak ter-mangle dan pencarian sebagian kata (mis. "konfig", "deplo")
+        // tetap cocok.
+        removeDefaultStemmer: true,
+        removeDefaultStopWordFilter: true,
+        language: ['en'],
+        highlightSearchTermsOnTargetPage: true,
+        explicitSearchResultPath: true,
+        searchResultLimits: 8,
+        searchResultContextMaxLength: 60,
+        searchBarPosition: 'right',
+        searchBarShortcut: true,
+        searchBarShortcutKeymap: 'mod+k',
+      }),
+    ],
+  ],
+
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({

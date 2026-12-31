@@ -403,3 +403,78 @@ tbody tr:hover {
 [data-theme='dark'] .markdown blockquote {
   background: rgba(90, 167, 245, 0.06);
 }
+
+/* ─── Pencarian lokal (navbar + halaman /search) ────────────────────────── */
+/* Token tema dipetakan ke palet Hub Karyawan agar konsisten light/dark. */
+:root {
+  --ifm-navbar-search-input-background-color: var(--hub-surface);
+  --ifm-navbar-search-input-color: var(--ifm-font-color-base);
+  --ifm-navbar-search-input-placeholder-color: var(--hub-text-muted);
+  --ifm-navbar-search-input-icon: var(--hub-text-muted);
+
+  --search-local-modal-background: var(--ifm-background-surface-color);
+  --search-local-modal-shadow: 0 6px 24px rgba(15, 23, 42, 0.16);
+  --search-local-hit-background: var(--ifm-background-surface-color);
+  --search-local-hit-color: var(--ifm-font-color-base);
+  --search-local-hit-height: 52px;
+  --search-local-muted-color: var(--hub-text-muted);
+  --search-local-highlight-color: var(--ifm-color-primary-darkest);
+  --search-local-hit-active-color: #ffffff;
+  --search-local-input-active-border-color: var(--ifm-color-primary);
+  --search-local-spacing: 10px;
+  --search-local-modal-width: 32rem;
+  --search-local-modal-width-sm: 20rem;
+}
+
+[data-theme='dark'] {
+  --search-local-modal-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --search-local-highlight-color: var(--ifm-color-primary-light);
+  --search-local-hit-active-color: var(--ifm-background-color);
+}
+
+.navbar__search-input {
+  height: 2.5rem;
+  padding-left: 2.25rem;
+  border: 1px solid var(--hub-border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Beri ruang agar placeholder + petunjuk pintasan tidak saling menimpa. */
+@media (min-width: 997px) {
+  .navbar__search-input {
+    width: 15rem;
+  }
+
+  .navbar__search-input:focus {
+    width: 18rem;
+  }
+}
+
+.navbar__search-input:focus,
+.navbar__search-input:focus-visible {
+  border-color: var(--ifm-color-primary);
+  box-shadow: 0 0 0 3px rgba(58, 147, 242, 0.22);
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 0;
+}
+
+/* Target sentuh ≥44px; input menyusut jadi ikon di layar sempit. */
+@media (max-width: 996px) {
+  .navbar__search-input {
+    height: 2.75rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .navbar__search-input:not(:focus) {
+    min-width: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar__search-input {
+    transition: none;
+  }
+}
