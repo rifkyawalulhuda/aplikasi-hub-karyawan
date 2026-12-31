@@ -51,6 +51,11 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: 'Keamanan',
+      items: ['modules/keamanan-mfa-otp'],
+    },
+    {
+      type: 'category',
       label: 'API',
       items: ['api/endpoints'],
     },

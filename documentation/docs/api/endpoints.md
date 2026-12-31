@@ -19,6 +19,11 @@ Authorization: Bearer <token>
 | `POST` | `/api/auth/login` | Login admin (NIK + password) |
 | `POST` | `/api/auth/logout` | Logout admin |
 | `POST` | `/api/auth/refresh` | Refresh access token |
+| `POST` | `/api/auth/session` | Perbarui sesi memakai cookie perangkat tepercaya (tanpa OTP) |
+
+Endpoint MFA (TOTP, kode cadangan, email OTP), endpoint `/api/account/mfa/*`, dan reset MFA
+oleh Super Admin didokumentasikan lengkap di
+[Keamanan Akun — MFA & OTP](../modules/keamanan-mfa-otp.md).
 
 ## Autentikasi Karyawan
 
